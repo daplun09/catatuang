@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CatatUang</title>
+<meta name="theme-color" content="#0037B0">
+<meta name="claude:search" content="CatatUang adalah aplikasi pencatat keuangan pribadi dan rumah tangga berbahasa Indonesia. Pengguna mencatat pemasukan dan pengeluaran harian, mengatur dompet, pos anggaran per kategori, target tabungan, utang dan piutang, serta melihat laporan bulanan dan neraca. Tampilannya dashboard biru dengan sidebar, kartu metrik dan bilah progres, mirip aplikasi budgeting atau money manager.">
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+<script>
+tailwind.config={theme:{extend:{
+ colors:{pri:'var(--pri)',onpri:'var(--onpri)',surf:'var(--surf)',low:'var(--low)',clow:'var(--clow)',ctr:'var(--ctr)',chigh:'var(--chigh)',ink:'var(--ink)',inkv:'var(--inkv)',olv:'var(--olv)',err:'var(--err)',errc:'var(--errc)',onerrc:'var(--onerrc)',ok:'var(--ok)',okc:'var(--okc)',onokc:'var(--onokc)',warn:'var(--warn)',warnc:'var(--warnc)',onwarnc:'var(--onwarnc)',ter:'var(--ter)'},
+ borderRadius:{sm:'6px',DEFAULT:'8px',md:'12px',lg:'16px',xl:'24px'},
+ fontFamily:{headline:['Manrope','sans-serif'],title:['"Instrument Sans"','sans-serif'],body:['"Instrument Sans"','sans-serif'],label:['"Instrument Sans"','sans-serif'],mono:['"Spline Sans Mono"','monospace']},
+ fontSize:{'headline-lg':['28px',{lineHeight:'34px',letterSpacing:'-0.25px',fontWeight:'700'}],'headline-md':['22px',{lineHeight:'28px',fontWeight:'600'}],'title-lg':['18px',{lineHeight:'24px',fontWeight:'600'}],'title-md':['16px',{lineHeight:'22px',fontWeight:'600'}],'body-lg':['16px','24px'],'body-md':['14px','20px'],'label-lg':['14px',{lineHeight:'20px',letterSpacing:'0.1px',fontWeight:'600'}],'label-md':['13px',{lineHeight:'16px',letterSpacing:'0.2px',fontWeight:'600'}],'mono-lg':['24px',{lineHeight:'30px',letterSpacing:'-0.2px',fontWeight:'600'}],'mono-md':['15px',{lineHeight:'20px',fontWeight:'500'}],'mono-sm':['13px',{lineHeight:'16px',fontWeight:'500'}]}
+}}};
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Manrope:wght@600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--pri:light-dark(#0037B0,#B7C4FF);--onpri:light-dark(#fff,#002682);--surf:light-dark(#FAF8FF,#11131B);--low:light-dark(#fff,#0C0E16);--clow:light-dark(#F3F2FE,#1A1B23);--ctr:light-dark(#EDEDF9,#1E1F27);--chigh:light-dark(#E2E1ED,#33343D);--ink:light-dark(#1A1B23,#E2E1ED);--inkv:light-dark(#434655,#C4C5D7);--olv:light-dark(#C4C5D7,#434655);--err:light-dark(#BA1A1A,#FFB4AB);--errc:light-dark(#FFDAD6,#93000A);--onerrc:light-dark(#93000A,#FFDAD6);--ok:light-dark(#15803D,#4ADE80);--okc:light-dark(#DCFCE7,#14532D);--onokc:light-dark(#14532D,#DCFCE7);--warn:light-dark(#B45309,#FBBF24);--warnc:light-dark(#FEF3C7,#78350F);--onwarnc:light-dark(#78350F,#FEF3C7);--ter:light-dark(#A33900,#FFB599)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--surf);color:var(--ink);font-family:"Instrument Sans",sans-serif;overflow-x:clip}
+.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1!important;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;flex:none}
+.fill{font-variation-settings:'FILL' 1}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll a{flex:none}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.tabnum{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="font-body antialiased">
+<div class="min-h-screen flex">
+ <aside class="hidden lg:flex w-64 shrink-0 h-screen sticky top-0 overflow-y-auto bg-low border-r border-olv p-6 flex-col justify-between gap-8">
+  <div class="flex flex-col gap-8">
+   <div class="flex items-center gap-2 px-2">
+    <div class="w-9 h-9 rounded-md bg-pri text-onpri flex items-center justify-center"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_balance_wallet</span></div>
+    <div><p class="font-headline text-title-lg leading-none">CatatUang</p><p id="sb-acc" class="font-label text-label-md text-inkv mt-1">&nbsp;</p></div>
+   </div>
+   <nav aria-label="Navigasi utama" class="flex flex-col gap-1"><p class="font-label text-label-md text-inkv px-3 mb-1">Dashboard</p><div id="sb-nav" class="flex flex-col gap-1"></div></nav>
+   <div class="flex flex-col gap-2"><p class="font-label text-label-md text-inkv px-3">Dompet aktif</p><div id="sb-wallets" class="flex flex-col gap-1"></div></div>
+  </div>
+  <div class="flex flex-col gap-2">
+   <div class="p-4 rounded-lg bg-clow border border-olv flex flex-col gap-1">
+    <span class="font-label text-label-md text-inkv">Total semua dompet</span>
+    <span id="sb-total" class="font-mono text-title-lg tabnum"></span>
+   </div>
+   <p id="sync" class="flex items-center gap-1.5 px-1 font-label text-label-md text-inkv"></p>
+  </div>
+ </aside>
+
+ <div class="flex-1 min-w-0 flex flex-col">
+  <nav aria-label="Navigasi" class="lg:hidden sticky top-0 z-30 bg-low border-b border-olv">
+   <div class="flex items-center gap-2 px-4 pt-3">
+    <div class="w-8 h-8 rounded-md bg-pri text-onpri flex items-center justify-center"><span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span></div>
+    <p class="font-headline text-title-lg">CatatUang</p>
+    <p id="m-total" class="ml-auto font-mono text-mono-sm text-inkv tabnum"></p>
+   </div>
+   <div id="m-nav" class="scroll flex gap-1 px-3 py-2"></div>
+  </nav>
+
+  <header class="px-4 md:px-8 py-5 md:py-6 border-b border-olv bg-low flex flex-wrap items-center justify-between gap-4">
+   <div><h1 id="h-title" class="font-headline text-headline-lg">Ringkasan Keuangan Harian</h1><p id="h-sub" class="text-body-md text-inkv"></p></div>
+   <div class="flex flex-wrap items-center gap-2">
+    <button type="button" data-act="acc" class="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-md bg-clow border border-olv hover:bg-ctr font-label text-label-md"><span class="material-symbols-outlined text-body-lg text-pri" aria-hidden="true">person</span><span id="h-acc">Akun</span><span class="material-symbols-outlined text-body-lg" aria-hidden="true">expand_more</span></button>
+    <span id="h-badge" role="status" class="inline-flex items-center px-3 py-1 rounded-full font-label text-label-md"></span>
+   </div>
+  </header>
+
+  <main id="view" class="p-4 md:p-8 max-w-7xl w-full mx-auto"><p class="text-inkv">Memuat…</p></main>
+ </div>
+</div>
+
+<div id="modal" hidden class="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3 sm:p-4" style="background:rgb(0 0 0 / .45)">
+ <div id="modal-body" role="dialog" aria-modal="true" class="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-low border border-olv rounded-lg p-5 md:p-6"></div>
+</div>
+<div id="toast" hidden role="status" class="fixed z-50 bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 px-4 py-3 rounded-md shadow-lg" style="background:var(--ink);color:var(--surf);max-width:calc(100vw - 24px)"><span id="toast-t" class="text-body-md"></span><button id="toast-u" type="button" class="font-label text-label-lg underline min-h-[36px]">Urungkan</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('id-ID');
+const rp=n=>(n<0?'-':'')+'Rp '+nf.format(Math.abs(Math.round(n)));
+const rpS=n=>{const a=Math.abs(n),f=(x,u)=>(n<0?'-':'')+'Rp '+(a/x).toLocaleString('id-ID',{maximumFractionDigits:2})+' '+u;return a>=1e9?f(1e9,'M'):a>=1e6?f(1e6,'jt'):rp(n)};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const DAY=864e5;
+const p2=n=>String(n).padStart(2,'0');
+const dkey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const mkey=ts=>dkey(ts).slice(0,7);
+const sod=(d=new Date())=>{d=new Date(d);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const sum=a=>a.reduce((s,t)=>s+t.amt,0);
+const ic=(n,c='')=>`<span class="material-symbols-outlined ${c}" aria-hidden="true">${esc(n)}</span>`;
+const tm=ts=>new Date(ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const dd=ts=>new Date(ts).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+
+const card='bg-low border border-olv rounded-lg p-5 md:p-6';
+const btnP='inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-md bg-pri text-onpri font-label text-label-lg hover:opacity-90';
+const btnS='inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-md bg-low border border-olv text-ink font-label text-label-lg hover:bg-clow';
+const btnD='inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] rounded-md bg-errc text-onerrc font-label text-label-lg';
+const inp='w-full px-3.5 py-2.5 min-h-[44px] rounded-md bg-low border-olv text-[16px] text-ink placeholder:text-inkv focus:border-pri focus:ring-1 focus:ring-pri';
+const lbl='font-label text-label-md text-ink';
+const ICONS=['shopping_basket','local_cafe','restaurant','bolt','water_drop','wifi','home','directions_car','local_gas_station','school','medical_services','checkroom','sports_esports','redeem','pets','child_care','savings','payments','work','storefront','inventory_2','receipt_long'];
+const VIEWS=[['ringkasan','Ringkasan Harian','today','Ringkasan Keuangan Harian'],['target','Target & Goals','flag','Target & Goals'],['utang','Utang & Piutang','receipt_long','Utang & Piutang'],['dompet','Pengaturan Dompet','account_balance_wallet','Pengaturan Dompet'],['laporan','Laporan & Neraca','balance','Laporan & Neraca'],['kategori','Kategori','category','Kategori & Anggaran']];
+
+const defCats=()=>[
+ {id:'dapur',name:'Kebutuhan Dapur',icon:'shopping_basket',type:'out',budget:2000000},
+ {id:'tagihan',name:'Tagihan Rumah',icon:'bolt',type:'out',budget:1100000},
+ {id:'makan',name:'Makan & Minum',icon:'local_cafe',type:'out',budget:900000},
+ {id:'transport',name:'Transportasi',icon:'directions_car',type:'out',budget:600000},
+ {id:'lain',name:'Lainnya',icon:'receipt_long',type:'out',budget:0},
+ {id:'gaji',name:'Gaji',icon:'work',type:'in',budget:0},
+ {id:'freelance',name:'Freelance',icon:'payments',type:'in',budget:0}];
+const blankAcc=(name,email,init,limit)=>{const w=uid();return{id:uid(),name,email:email||'',limit:limit||250000,wallets:[{id:w,name:'Dompet Utama',init:init||0}],cats:defCats(),goals:[],debts:[]}};
+function seed(){
+ const t0=sod(),dom=new Date().getDate(),at=(o,h,m)=>t0+o*DAY+(h*60+m)*6e4,ago=k=>-Math.min(k,dom-1),prev=k=>-(dom-1)-k;
+ const due=o=>dkey(t0+o*DAY);
+ const a={id:'utama',name:'Pribadi & Rumah Tangga',email:'',limit:250000,wallets:[{id:'harian',name:'Dompet Harian',init:1500000},{id:'belanja',name:'Rekening Belanja',init:0},{id:'tabungan',name:'Tabungan Bersama',init:24850000}],cats:defCats(),
+  goals:[{id:'g1',name:'Dana Darurat Keluarga',target:30000000,saved:20400000,due:due(240)},{id:'g2',name:'Liburan Keluarga ke Bali',target:10000000,saved:4500000,due:due(180)},{id:'g3',name:'Laptop Kerja Baru',target:12000000,saved:3200000,due:due(120)},{id:'g4',name:'Renovasi Dapur',target:15000000,saved:1000000,due:due(365)}],
+  debts:[{id:'d1',kind:'utang',name:'Cicilan ke Kak Rina',amt:2500000,paid:650000,due:due(2),note:'Pinjaman servis motor'},{id:'d2',kind:'piutang',name:'Dimas (teman kantor)',amt:1250000,paid:0,due:due(9),note:''}]};
+ const b={id:'usaha',name:'Akun Usaha Sampingan',email:'',limit:500000,wallets:[{id:'kas',name:'Kas Toko',init:2000000},{id:'rekusaha',name:'Rekening Usaha',init:1500000}],
+  cats:[{id:'bahan',name:'Bahan Baku',icon:'inventory_2',type:'out',budget:3000000},{id:'ops',name:'Operasional',icon:'storefront',type:'out',budget:1000000},{id:'jual',name:'Penjualan',icon:'payments',type:'in',budget:0}],goals:[],debts:[]};
+ const T=(acc,o,h,m,t,w,amt,cat,desc,x={})=>({id:uid(),acc,ts:at(o,h,m),t,w,amt,cat,desc,...x});
+ const tx=[
+  T('utama',prev(28),9,0,'in','belanja',8500000,'gaji','Gaji bulanan'),
+  T('utama',prev(25),10,0,'out','belanja',1850000,'dapur','Belanja bulanan supermarket'),
+  T('utama',prev(20),8,0,'out','belanja',1050000,'tagihan','Listrik, PDAM & internet'),
+  T('utama',prev(12),19,0,'out','belanja',820000,'makan','Makan di luar'),
+  T('utama',prev(6),7,30,'out','belanja',540000,'transport','Bensin & servis ringan'),
+  T('utama',ago(dom-1),9,0,'in','belanja',8500000,'gaji','Gaji bulanan'),
+  T('utama',ago(18),10,0,'out','belanja',950000,'dapur','Belanja bulanan supermarket'),
+  T('utama',ago(15),8,10,'out','belanja',920000,'tagihan','Tagihan PDAM & internet'),
+  T('utama',ago(14),12,0,'goal','belanja',500000,null,'Setor ke Dana Darurat Keluarga',{goal:'g1'}),
+  T('utama',ago(12),18,0,'tr','belanja',1000000,null,'Isi dompet harian',{to:'harian'}),
+  T('utama',ago(10),19,30,'out','harian',312000,'makan','Makan malam keluarga'),
+  T('utama',ago(6),7,40,'out','harian',383500,'dapur','Belanja pasar mingguan'),
+  T('utama',ago(4),17,0,'out','harian',145000,'transport','Bensin motor'),
+  T('utama',ago(3),13,0,'out','harian',190000,'makan','Pesan antar makan siang'),
+  T('utama',0,7,45,'out','harian',86500,'dapur','Belanja sayur & lauk pasar'),
+  T('utama',0,8,20,'out','harian',38000,'makan','Kopi susu & roti pagi'),
+  T('utama',0,10,15,'in','belanja',450000,'freelance','Pembayaran jasa desain freelance'),
+  T('utama',0,11,30,'out','belanja',60000,'tagihan','Token listrik prabayar'),
+  T('usaha',ago(5),9,0,'out','rekusaha',1200000,'bahan','Stok bahan kue'),
+  T('usaha',ago(2),16,0,'in','kas',980000,'jual','Penjualan harian'),
+  T('usaha',0,9,30,'in','kas',750000,'jual','Penjualan pagi'),
+  T('usaha',0,11,0,'out','kas',150000,'ops','Kemasan & plastik')];
+ return{v:1,sample:true,active:'utama',accounts:[a,b],tx};
+}
+
+let S, flt='all', rm=mkey(Date.now()), draft={}, undoBuf=null;
+const LS='catatuang-v1';
+const acc=()=>S.accounts.find(a=>a.id===S.active)||S.accounts[0];
+const txs=()=>S.tx.filter(t=>t.acc===acc().id);
+const SIGN={in:1,out:-1,goal:-1,goalout:1,dout:-1,din:1};
+const eff=(t,w)=>t.t==='tr'?(t.w===w?-t.amt:t.to===w?t.amt:0):(t.w===w?SIGN[t.t]*t.amt:0);
+const bal=w=>txs().reduce((s,t)=>s+eff(t,w.id),w.init);
+const total=()=>acc().wallets.reduce((s,w)=>s+bal(w),0);
+const wName=id=>acc().wallets.find(w=>w.id===id)?.name||'Dompet terhapus';
+const catOf=id=>acc().cats.find(c=>c.id===id);
+const inMonth=(t,mk)=>mkey(t.ts)===mk;
+const spent=(cid,mk)=>sum(txs().filter(t=>t.t==='out'&&t.cat===cid&&inMonth(t,mk)));
+const left=d=>d.amt-d.paid;
+const daysTo=s=>Math.round((pd(s)-sod())/DAY);
+const dueTxt=n=>n===0?'Hari ini':n>0?n+' hari lagi':'Lewat '+(-n)+' hari';
+const barCol=p=>p>=100?'bg-err':p>=85?'bg-warn':'bg-pri';
+const bar=(p,c)=>`<div class="w-full h-2 rounded-full bg-chigh overflow-hidden"><div class="h-full rounded-full ${c||barCol(p)}" style="width:${Math.min(100,Math.max(0,p))}%"></div></div>`;
+const monthName=(mk,o={month:'long',year:'numeric'})=>{const[y,m]=mk.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('id-ID',o)};
+
+let remote=null,base='',ready=false,edited=false,saved={},timer,busy=false,again=false;
+function setSync(s){const m={local:['devices','Tersimpan di browser ini'],loading:['sync','Memuat data akun…'],saving:['sync','Menyimpan…'],ok:['cloud_done','Tersimpan di akun Anda'],err:['cloud_off','Gagal menyimpan, dicoba lagi']}[s]||['devices',''];$('#sync').innerHTML=ic(m[0],'text-body-lg')+esc(m[1])}
+function split(){const docs={meta:{k:'meta',v:1,sample:!!S.sample,active:S.active,accounts:S.accounts}};for(const t of S.tx){const k='tx-'+mkey(t.ts);(docs[k]??={k,items:[]}).items.push(t)}for(const k in saved)if(!(k in docs))docs[k]={k,items:[]};return docs}
+function save(){edited=true;try{localStorage.setItem(LS,JSON.stringify(S))}catch{}clearTimeout(timer);timer=setTimeout(flush,500)}
+async function flush(){
+ if(!remote||!ready)return;
+ if(busy){again=true;return}
+ busy=true;setSync('saving');
+ try{for(const[k,v]of Object.entries(split())){const s=JSON.stringify(v);if(saved[k]===s)continue;await remote.doc(base+'/'+k).set(v);saved[k]=s}setSync('ok')}
+ catch(e){setSync('err');clearTimeout(timer);timer=setTimeout(flush,5000)}
+ busy=false;if(again){again=false;flush()}
+}
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+async function connect(){
+ const c=window.claude;if(!c?.use){setSync('local');return}
+ setSync('loading');
+ let db=null,u=null;try{[db,u]=await Promise.all([c.use('db'),c.use('user')])}catch{}
+ let id=null;try{id=db&&u?await u.id():null}catch{}
+ if(!id){setSync('local');return}
+ remote=db;base='data/users/'+id;
+ for(let i=0;i<6;i++){
+  try{
+   const snap=await withTO(db.collection(base).get(),10000);
+   if(snap.docs.length){
+    const m={};snap.docs.forEach(d=>{const x=d.data();if(x?.k)m[x.k]=x});
+    if(m.meta){const tx=[];for(const k in m){saved[k]=JSON.stringify(m[k]);if(k!=='meta')tx.push(...(m[k].items||[]))}
+     S={v:1,sample:m.meta.sample,active:m.meta.active,accounts:JSON.parse(JSON.stringify(m.meta.accounts)),tx:JSON.parse(JSON.stringify(tx))};
+     try{localStorage.setItem(LS,JSON.stringify(S))}catch{}
+     ready=true;setSync('ok');render();return}
+   }
+   if(!snap.metadata?.fromCache){ready=true;setSync('ok');if(edited||!S.sample)flush();return}
+  }catch(e){}
+  await new Promise(r=>setTimeout(r,3000));
+ }
+ setSync('err');
+}
+
+function commit(fn,msg,undo){const prev=JSON.stringify(S);const r=fn();if(r===false)return;if(undo)undoBuf=prev;save();render();if(msg)toast(msg,undo)}
+let tt;function toast(msg,undo){$('#toast-t').textContent=msg;$('#toast-u').hidden=!undo;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,5000)}
+$('#toast-u').addEventListener('click',()=>{if(!undoBuf)return;S=JSON.parse(undoBuf);undoBuf=null;save();render();$('#toast').hidden=true});
+
+function openModal(h){$('#modal-body').innerHTML=h;$('#modal').hidden=false;setTimeout(()=>$('#modal-body').querySelector('input:not([type=radio]),select,button')?.focus(),30)}
+function closeModal(){$('#modal').hidden=true}
+const mHead=(t,s)=>`<div class="flex items-start justify-between gap-3"><div><h2 class="font-headline text-headline-md">${esc(t)}</h2>${s?`<p class="text-body-md text-inkv">${esc(s)}</p>`:''}</div><button type="button" data-act="close" aria-label="Tutup" class="w-11 h-11 shrink-0 rounded-md border border-olv flex items-center justify-center hover:bg-clow">${ic('close')}</button></div>`;
+function form(o){
+ const f=o.fields.map(fl=>{
+  const id='f-'+fl.k,v=fl.value??'';let ctl;
+  if(fl.type==='select')ctl=`<select id="${id}" class="${inp}">${fl.options.map(([val,l])=>`<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  else if(fl.type==='icons')ctl=`<div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="${esc(fl.label)}">${ICONS.map(n=>`<label class="cursor-pointer"><input type="radio" name="${id}" value="${n}" class="peer sr-only"${n===v?' checked':''}><span class="w-11 h-11 rounded-md border border-olv flex items-center justify-center text-inkv peer-checked:bg-pri peer-checked:text-onpri peer-checked:border-pri peer-focus-visible:ring-2 peer-focus-visible:ring-pri">${ic(n)}</span></label>`).join('')}</div>`;
+  else ctl=`<input id="${id}" type="${fl.type||'text'}" class="${inp}${fl.type==='number'?' font-mono tabnum':''}" value="${esc(v)}"${fl.req?' required':''}${fl.min!=null?` min="${fl.min}"`:''}${fl.type==='number'?' step="any" inputmode="numeric"':''}${fl.ph?` placeholder="${esc(fl.ph)}"`:''}>`;
+  return`<div class="flex flex-col gap-1.5 ${fl.half?'col-span-2 sm:col-span-1':'col-span-2'}">${fl.type==='icons'?`<span class="${lbl}">${esc(fl.label)}</span>`:`<label for="${id}" class="${lbl}">${esc(fl.label)}</label>`}${ctl}${fl.hint?`<span class="text-body-md text-inkv">${esc(fl.hint)}</span>`:''}</div>`}).join('');
+ openModal(`<form id="mform" class="flex flex-col gap-5" novalidate>${mHead(o.title,o.sub)}<div class="grid grid-cols-2 gap-3">${f}</div><p id="merr" class="text-err text-body-md" hidden></p><div class="flex flex-wrap gap-2 justify-end">${o.del?`<button type="button" id="mdel" class="${btnD} sm:mr-auto">${ic('delete')}Hapus</button>`:''}<button type="button" data-act="close" class="${btnS}">Batal</button><button class="${btnP}">${esc(o.ok||'Simpan')}</button></div></form>`);
+ $('#mform').addEventListener('submit',e=>{e.preventDefault();const v={};
+  o.fields.forEach(fl=>{if(fl.type==='icons'){v[fl.k]=document.querySelector(`input[name="f-${fl.k}"]:checked`)?.value||'receipt_long';return}const el=$('#f-'+fl.k);v[fl.k]=fl.type==='number'?(el.value===''?NaN:Number(el.value)):el.value.trim()});
+  const err=o.submit(v);if(err){const m=$('#merr');m.textContent=err;m.hidden=false;return}closeModal()});
+ if(o.del){const b=$('#mdel');b.addEventListener('click',()=>{if(b.dataset.c){closeModal();o.del()}else{b.dataset.c=1;b.textContent='Yakin? Klik lagi'}})}
+}
+const wOpts=(none)=>[...(none?[['',none]]:[]),...acc().wallets.map(w=>[w.id,w.name+' · '+rpS(bal(w))])];
+const posAmt=v=>!(v>0)?'Nominal harus lebih dari 0.':null;
+
+function txRow(t){
+ const c=catOf(t.cat),isTr=t.t==='tr',plus=SIGN[t.t]>0;
+ const icon=isTr?'swap_horiz':t.t.startsWith('goal')?'savings':t.t[0]==='d'&&t.t!=='tr'&&(t.t==='dout'||t.t==='din')?'handshake':c?.icon||'receipt_long';
+ const label=isTr?'Pindah ke '+wName(t.to):t.t==='goal'?'Setor target':t.t==='goalout'?'Tarik dari target':t.t==='dout'||t.t==='din'?'Utang & piutang':c?.name||'Tanpa kategori';
+ const amt=isTr?rp(t.amt):(plus?'+':'-')+rp(t.amt);
+ return`<button type="button" data-act="tx" data-id="${esc(t.id)}" data-s="${esc((t.desc+' '+label+' '+wName(t.w)).toLowerCase())}" class="tx-row w-full text-left py-3.5 flex items-center justify-between gap-4 hover:bg-clow rounded-md px-2 -mx-2">
+ <span class="flex items-center gap-4 min-w-0"><span class="w-10 h-10 rounded-md ${plus?'bg-okc text-onokc':'bg-clow text-pri'} flex items-center justify-center shrink-0">${ic(icon,'text-title-lg')}</span>
+ <span class="min-w-0"><span class="block font-title text-title-md truncate">${esc(t.desc)}</span><span class="block text-body-md text-inkv truncate">${esc(t.ts>=sod()&&t.ts<sod()+DAY?tm(t.ts):dd(t.ts)+' '+tm(t.ts))} • ${esc(wName(t.w))} • ${esc(label)}</span></span></span>
+ <span class="font-mono text-mono-md tabnum shrink-0 ${plus?'text-ok':isTr?'text-inkv':''}">${amt}</span></button>`;
+}
+const empty=(icon,t,act,b)=>`<div class="py-8 flex flex-col items-center gap-2 text-center text-inkv">${ic(icon,'text-headline-lg')}<p class="text-body-md">${esc(t)}</p>${act?`<button type="button" data-act="${act}" class="${btnS} mt-1">${esc(b)}</button>`:''}</div>`;
+
+function vRingkasan(){
+ const a=acc(),T=txs(),t0=sod(),today=T.filter(t=>t.ts>=t0&&t.ts<t0+DAY),mk=mkey(Date.now());
+ const ins=today.filter(t=>t.t==='in'),outs=today.filter(t=>t.t==='out'),outT=sum(outs),sisa=a.limit-outT;
+ if(flt!=='all'&&!a.wallets.some(w=>w.id===flt))flt='all';
+ const list=today.filter(t=>flt==='all'||t.w===flt||t.to===flt).sort((x,y)=>y.ts-x.ts);
+ const chip=(v,l)=>`<button type="button" data-act="flt" data-v="${esc(v)}" aria-pressed="${flt===v}" class="inline-flex items-center px-3.5 min-h-[36px] rounded-full font-label text-label-md ${flt===v?'bg-pri text-onpri':'bg-low border border-olv text-inkv hover:bg-clow'}">${esc(l)}</button>`;
+ const outC=a.cats.filter(c=>c.type==='out'),inC=a.cats.filter(c=>c.type==='in');
+ const budg=outC.filter(c=>c.budget>0);
+ const openD=a.debts.filter(d=>left(d)>0),ut=openD.filter(d=>d.kind==='utang'),pt=openD.filter(d=>d.kind==='piutang');
+ const near=[...openD].sort((x,y)=>pd(x.due)-pd(y.due))[0];
+ const goals=[...a.goals].sort((x,y)=>y.saved/y.target-x.saved/x.target).slice(0,3);
+ const metric=(t,icon,ico,val,valc,sub,id)=>`<article class="h-full ${card} flex flex-col justify-between gap-2"><header class="flex items-center justify-between gap-2"><h2 class="font-label text-label-md text-inkv">${t}</h2>${ic(icon,'text-title-lg '+ico)}</header><div><p class="font-mono text-mono-lg tabnum ${valc}">${val}</p><p class="text-body-md text-inkv mt-1">${sub}</p></div></article>`;
+ const sel=(id,opts,v)=>`<select id="${id}" class="${inp}">${opts}</select>`;
+ const wo=a.wallets.map(w=>`<option value="${esc(w.id)}"${draft.w===w.id?' selected':''}>${esc(w.name)}</option>`).join('');
+ const co=g=>g.map(c=>`<option value="${esc(c.id)}"${draft.c===c.id?' selected':''}>${esc(c.name)}</option>`).join('');
+ return`${S.sample?`<div class="mb-6 p-4 rounded-lg bg-clow border border-olv flex flex-wrap items-center justify-between gap-3"><p class="text-body-md">${ic('info','text-pri mr-1')}Ini data contoh supaya Anda bisa mencoba semua fitur.</p><div class="flex flex-wrap gap-2"><button type="button" data-act="sample-keep" class="${btnS}">Tetap pakai</button><button type="button" data-act="sample-clear" class="${btnP}">Mulai dari kosong</button></div></div>`:''}
+ <div class="grid grid-cols-12 gap-6 lg:gap-8 items-start">
+ <div class="col-span-12 lg:col-span-8 flex flex-col gap-6">
+  <section aria-label="Ringkasan hari ini" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
+   ${metric('Sisa batas harian','savings','text-pri',rp(sisa),sisa<0?'text-err':'','Batas '+rp(a.limit)+'/hari')}
+   ${metric('Pemasukan hari ini','arrow_downward','text-ok','+'+rp(sum(ins)),'text-ok',ins.length+' transaksi masuk')}
+   ${metric('Pengeluaran hari ini','arrow_upward','text-err','-'+rp(outT),'',outs.length+' transaksi keluar')}
+  </section>
+
+  <section aria-label="Catat transaksi cepat" class="${card} flex flex-col gap-4">
+   <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Catat transaksi cepat</h2><span class="font-label text-label-md text-inkv">Kategori menentukan masuk atau keluar</span></div>
+   <form id="quick" class="grid grid-cols-12 gap-2 items-end">
+    <label class="col-span-12 md:col-span-4 flex flex-col gap-1"><span class="${lbl}">Keterangan</span><input id="q-desc" type="text" required placeholder="Contoh: Beli galon air" value="${esc(draft.d||'')}" class="${inp}"></label>
+    <label class="col-span-6 md:col-span-3 flex flex-col gap-1"><span class="${lbl}">Nominal (Rp)</span><input id="q-amt" type="number" inputmode="numeric" required min="1" step="any" placeholder="25000" value="${esc(draft.a||'')}" class="${inp} font-mono tabnum"></label>
+    <label class="col-span-6 md:col-span-2 flex flex-col gap-1"><span class="${lbl}">Dompet</span>${sel('q-w',wo)}</label>
+    <label class="col-span-12 sm:col-span-6 md:col-span-3 flex flex-col gap-1"><span class="${lbl}">Kategori</span>${sel('q-c',`<optgroup label="Pengeluaran">${co(outC)}</optgroup><optgroup label="Pemasukan">${co(inC)}</optgroup>`)}</label>
+    <div class="col-span-12 sm:col-span-6 md:col-span-12 flex justify-end"><button class="${btnP} w-full md:w-auto">${ic('add','text-title-lg')}Catat</button></div>
+   </form>
+   <p id="q-err" class="text-err text-body-md" hidden></p>
+  </section>
+
+  <section aria-label="Daftar transaksi hari ini" class="${card} flex flex-col gap-4">
+   <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="font-headline text-title-lg">Transaksi hari ini</h2><p class="text-body-md text-inkv">Menampilkan ${list.length} catatan · ketuk untuk ubah</p></div>
+   <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Filter dompet">${chip('all','Semua dompet')}${a.wallets.map(w=>chip(w.id,w.name)).join('')}</div></div>
+   <div class="divide-y divide-[var(--olv)]">${list.length?list.map(txRow).join(''):empty('receipt_long','Belum ada transaksi hari ini.')}</div>
+  </section>
+
+  <section aria-label="Pintasan utang dan piutang" class="${card} flex flex-wrap items-center justify-between gap-4">
+   <div class="flex flex-col gap-1"><div class="flex flex-wrap items-center gap-2"><h2 class="font-headline text-title-lg">Utang & Piutang</h2>${near?`<span class="inline-flex items-center px-2.5 py-0.5 rounded-full ${daysTo(near.due)<=3?'bg-warnc text-onwarnc':'bg-clow text-inkv'} font-label text-label-md">Terdekat: ${esc(dueTxt(daysTo(near.due)))}</span>`:''}</div>
+   <p class="text-body-md text-inkv">Total utang <span class="font-mono text-err tabnum">${rp(ut.reduce((s,d)=>s+left(d),0))}</span> • Total piutang <span class="font-mono text-ok tabnum">${rp(pt.reduce((s,d)=>s+left(d),0))}</span></p></div>
+   <a href="#utang" class="${btnS}">Buka Utang & Piutang${ic('arrow_forward','text-title-lg')}</a>
+  </section>
+ </div>
+
+ <aside class="col-span-12 lg:col-span-4 flex flex-col gap-6">
+  <section aria-label="Pos anggaran" class="${card} flex flex-col gap-4">
+   <header class="flex items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Pos anggaran ${esc(monthName(mk,{month:'short',year:'numeric'}))}</h2><span class="font-label text-label-md text-inkv">${budg.length} pos aktif</span></header>
+   <div class="flex flex-col gap-4">${budg.length?budg.map(c=>{const s=spent(c.id,mk),p=Math.round(s/c.budget*100);return`<div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="font-label text-label-lg">${esc(c.name)}</span><span class="inline-flex px-2 py-0.5 rounded-full font-mono text-mono-sm tabnum ${p>=100?'bg-errc text-onerrc':p>=85?'bg-warnc text-onwarnc':'text-inkv'}">${p}%</span></div>${bar(p)}<p class="font-mono text-mono-sm text-inkv tabnum">${rp(s)} / ${rp(c.budget)}</p></div>`}).join(''):empty('category','Belum ada kategori dengan anggaran.','cat-add','Tambah kategori')}</div>
+   <a href="#kategori" class="text-pri font-label text-label-lg inline-flex items-center gap-1 min-h-[36px]">Atur anggaran${ic('arrow_forward')}</a>
+  </section>
+  <section aria-label="Target aktif" class="${card} flex flex-col gap-4">
+   <header class="flex items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Target & Goals aktif</h2><span class="inline-flex items-center justify-center min-w-[24px] px-2 py-0.5 rounded-full bg-chigh font-mono text-mono-sm tabnum">${a.goals.length}</span></header>
+   <div class="flex flex-col gap-2">${goals.length?goals.map((g,i)=>{const p=Math.round(g.saved/g.target*100);return`<div class="p-3.5 rounded-md bg-clow flex flex-col gap-2"><div class="flex items-center justify-between gap-2"><span class="font-title text-title-md">${esc(g.name)}</span><span class="font-mono text-mono-sm tabnum ${i%2?'text-ter':'text-pri'}">${p}%</span></div>${bar(p,i%2?'bg-ter':'bg-pri')}<span class="font-mono text-mono-sm text-inkv tabnum">${rp(g.saved)} / ${rp(g.target)}</span></div>`}).join(''):empty('flag','Belum ada target tabungan.')}</div>
+   <a href="#target" class="${btnS} w-full">Kelola Target & Goals${ic('arrow_forward','text-title-lg')}</a>
+  </section>
+ </aside></div>`;
+}
+
+function vTarget(){
+ const a=acc(),G=a.goals,ts=G.reduce((s,g)=>s+g.saved,0),tt=G.reduce((s,g)=>s+g.target,0);
+ return`<div class="flex flex-col gap-6">
+ <section class="${card} flex flex-wrap items-center justify-between gap-4"><div><p class="font-label text-label-md text-inkv">Total terkumpul di ${G.length} target</p><p class="font-mono text-mono-lg tabnum">${rp(ts)} <span class="text-inkv text-mono-md">/ ${rp(tt)}</span></p><div class="mt-2 w-64 max-w-full">${bar(tt?ts/tt*100:0)}</div></div><button type="button" data-act="goal-add" class="${btnP}">${ic('add')}Target baru</button></section>
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${G.length?G.map(g=>{const p=Math.round(g.saved/g.target*100),rem=g.target-g.saved,n=g.due?daysTo(g.due):null,months=n>0?Math.max(1,Math.ceil(n/30)):null;
+  return`<article class="${card} flex flex-col gap-3"><header class="flex items-start justify-between gap-2"><div><h2 class="font-title text-title-lg">${esc(g.name)}</h2><p class="text-body-md text-inkv">${g.due?'Target '+esc(new Date(pd(g.due)).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})):'Tanpa tenggat'}</p></div><span class="font-mono text-mono-lg tabnum ${p>=100?'text-ok':'text-pri'}">${p}%</span></header>${bar(p,p>=100?'bg-ok':'bg-pri')}
+  <p class="font-mono text-mono-sm text-inkv tabnum">${rp(g.saved)} / ${rp(g.target)}</p>
+  <p class="text-body-md">${rem<=0?'Target tercapai.':months?`Kurang ${rp(rem)} · sisihkan sekitar <b class="font-mono tabnum">${rp(Math.ceil(rem/months/1000)*1000)}</b>/bulan`:n!==null&&n<=0?`Kurang ${rp(rem)} · tenggat sudah lewat`:`Kurang ${rp(rem)}`}</p>
+  <div class="flex flex-wrap gap-2 mt-1"><button type="button" data-act="goal-dep" data-id="${esc(g.id)}" class="${btnP}">${ic('savings')}Setor / tarik</button><button type="button" data-act="goal-edit" data-id="${esc(g.id)}" class="${btnS}">${ic('edit')}Ubah</button></div></article>`}).join(''):`<div class="${card} md:col-span-2">${empty('flag','Belum ada target. Buat target pertama, misalnya dana darurat.','goal-add','Buat target')}</div>`}</div></div>`;
+}
+
+function vUtang(){
+ const a=acc(),D=[...a.debts].sort((x,y)=>(left(x)<=0)-(left(y)<=0)||pd(x.due)-pd(y.due));
+ const tot=k=>a.debts.filter(d=>d.kind===k).reduce((s,d)=>s+left(d),0);
+ return`<div class="flex flex-col gap-6">
+ <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <article class="${card}"><p class="font-label text-label-md text-inkv">Utang belum dibayar</p><p class="font-mono text-mono-lg tabnum text-err">${rp(tot('utang'))}</p><p class="text-body-md text-inkv">Uang yang Anda pinjam</p></article>
+  <article class="${card}"><p class="font-label text-label-md text-inkv">Piutang belum diterima</p><p class="font-mono text-mono-lg tabnum text-ok">${rp(tot('piutang'))}</p><p class="text-body-md text-inkv">Uang yang Anda pinjamkan</p></article>
+  <article class="${card} flex items-center"><button type="button" data-act="debt-add" class="${btnP} w-full">${ic('add')}Catat utang / piutang</button></article>
+ </section>
+ <section class="${card} flex flex-col gap-2"><h2 class="font-headline text-title-lg mb-2">Daftar</h2>${D.length?D.map(d=>{const l=left(d),n=daysTo(d.due),p=Math.round(d.paid/d.amt*100),done=l<=0;
+  return`<div class="py-4 border-t border-olv first:border-0 flex flex-col md:flex-row md:items-center gap-3 ${done?'opacity-60':''}"><div class="flex-1 flex flex-col gap-1.5"><div class="flex flex-wrap items-center gap-2"><span class="font-title text-title-md">${esc(d.name)}</span><span class="px-2 py-0.5 rounded-full font-label text-label-md ${d.kind==='utang'?'bg-errc text-onerrc':'bg-okc text-onokc'}">${d.kind==='utang'?'Utang':'Piutang'}</span><span class="px-2 py-0.5 rounded-full font-label text-label-md ${done?'bg-okc text-onokc':n<0?'bg-errc text-onerrc':n<=3?'bg-warnc text-onwarnc':'bg-clow text-inkv'}">${done?'Lunas':esc(dueTxt(n))}</span></div>${d.note?`<p class="text-body-md text-inkv">${esc(d.note)}</p>`:''}<div class="max-w-sm">${bar(p,done?'bg-ok':d.kind==='utang'?'bg-err':'bg-ok')}</div><p class="font-mono text-mono-sm text-inkv tabnum">${d.kind==='utang'?'Dibayar':'Diterima'} ${rp(d.paid)} / ${rp(d.amt)} · sisa ${rp(Math.max(0,l))}</p></div>
+  <div class="flex flex-wrap gap-2">${done?'':`<button type="button" data-act="debt-pay" data-id="${esc(d.id)}" class="${btnP}">${ic('payments')}${d.kind==='utang'?'Bayar':'Terima'}</button>`}<button type="button" data-act="debt-edit" data-id="${esc(d.id)}" class="${btnS}">${ic('edit')}Ubah</button></div></div>`}).join(''):empty('handshake','Tidak ada utang atau piutang. Mantap!')}</section></div>`;
+}
+
+function vDompet(){
+ const a=acc();
+ return`<div class="grid grid-cols-12 gap-6 items-start">
+ <section class="col-span-12 lg:col-span-8 flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Dompet di ${esc(a.name)}</h2><div class="flex flex-wrap gap-2"><button type="button" data-act="w-tr" class="${btnS}">${ic('swap_horiz')}Pindah saldo</button><button type="button" data-act="w-add" class="${btnP}">${ic('add')}Dompet baru</button></div></div>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${a.wallets.map(w=>{const b=bal(w),n=txs().filter(t=>t.w===w.id||t.to===w.id).length;return`<article class="${card} flex flex-col gap-3"><header class="flex items-center justify-between gap-2"><div class="flex items-center gap-3"><span class="w-10 h-10 rounded-md bg-clow text-pri flex items-center justify-center">${ic('account_balance_wallet','text-title-lg')}</span><h3 class="font-title text-title-md">${esc(w.name)}</h3></div><button type="button" data-act="w-edit" data-id="${esc(w.id)}" aria-label="Ubah ${esc(w.name)}" class="w-11 h-11 rounded-md hover:bg-clow flex items-center justify-center">${ic('edit')}</button></header><p class="font-mono text-mono-lg tabnum ${b<0?'text-err':''}">${rp(b)}</p><p class="text-body-md text-inkv">Saldo awal ${rp(w.init)} · ${n} transaksi</p></article>`}).join('')}</div>
+ <p class="text-body-md text-inkv">Total semua dompet: <b class="font-mono tabnum text-ink">${rp(total())}</b></p></section>
+ <aside class="col-span-12 lg:col-span-4 flex flex-col gap-4">
+  <section class="${card} flex flex-col gap-3"><h2 class="font-headline text-title-lg">Pengaturan akun</h2><dl class="grid grid-cols-2 gap-y-2 text-body-md"><dt class="text-inkv">Nama</dt><dd class="text-right">${esc(a.name)}</dd><dt class="text-inkv">Batas harian</dt><dd class="text-right font-mono tabnum">${rp(a.limit)}</dd><dt class="text-inkv">Email</dt><dd class="text-right truncate">${esc(a.email||'—')}</dd></dl><button type="button" data-act="acc-edit" class="${btnS}">${ic('tune')}Ubah akun & batas harian</button></section>
+  <section class="${card} flex flex-col gap-3"><h2 class="font-headline text-title-lg">Data</h2><p class="text-body-md text-inkv">Salin cadangan data semua akun dalam format JSON.</p><button type="button" data-act="copy-json" class="${btnS}">${ic('content_copy')}Salin cadangan</button><button type="button" data-act="import" class="${btnS}">${ic('upload')}Pulihkan dari cadangan</button></section>
+ </aside></div>`;
+}
+
+function vLaporan(){
+ const a=acc(),T=txs().filter(t=>inMonth(t,rm)),inc=sum(T.filter(t=>t.t==='in')),exp=sum(T.filter(t=>t.t==='out'));
+ const[y,m]=rm.split('-').map(Number),nd=new Date(y,m,0).getDate(),days=Array.from({length:nd},(_,i)=>sum(T.filter(t=>t.t==='out'&&new Date(t.ts).getDate()===i+1))),mx=Math.max(...days,1),todayK=dkey(Date.now());
+ const cats=a.cats.filter(c=>c.type==='out').map(c=>({c,s:spent(c.id,rm)})).filter(x=>x.s>0).sort((p,q)=>q.s-p.s);
+ const noCat=sum(T.filter(t=>t.t==='out'&&!catOf(t.cat)));if(noCat)cats.push({c:{name:'Tanpa kategori',budget:0},s:noCat});
+ const inCats=a.cats.filter(c=>c.type==='in').map(c=>({c,s:sum(T.filter(t=>t.t==='in'&&t.cat===c.id))})).filter(x=>x.s>0).sort((p,q)=>q.s-p.s);
+ const piut=a.debts.filter(d=>d.kind==='piutang').reduce((s,d)=>s+Math.max(0,left(d)),0),utg=a.debts.filter(d=>d.kind==='utang').reduce((s,d)=>s+Math.max(0,left(d)),0),gs=a.goals.reduce((s,g)=>s+g.saved,0);
+ const aset=total()+piut+gs,net=inc-exp;
+ const row=(l,v,c='')=>`<div class="flex justify-between gap-3 py-1.5"><span class="text-body-md">${esc(l)}</span><span class="font-mono text-mono-md tabnum ${c}">${rp(v)}</span></div>`;
+ const list=[...T].sort((p,q)=>q.ts-p.ts);
+ return`<div class="flex flex-col gap-6">
+ <div class="flex flex-wrap items-center gap-2"><button type="button" data-act="m-prev" aria-label="Bulan sebelumnya" class="${btnS} w-11 px-0">${ic('chevron_left')}</button><h2 class="font-headline text-headline-md min-w-[180px] text-center">${esc(monthName(rm))}</h2><button type="button" data-act="m-next" aria-label="Bulan berikutnya" class="${btnS} w-11 px-0">${ic('chevron_right')}</button></div>
+ <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <article class="${card}"><p class="font-label text-label-md text-inkv">Pemasukan</p><p class="font-mono text-mono-lg tabnum text-ok">+${rp(inc)}</p></article>
+  <article class="${card}"><p class="font-label text-label-md text-inkv">Pengeluaran</p><p class="font-mono text-mono-lg tabnum">-${rp(exp)}</p></article>
+  <article class="${card}"><p class="font-label text-label-md text-inkv">Selisih bulan ini</p><p class="font-mono text-mono-lg tabnum ${net<0?'text-err':'text-pri'}">${net<0?'':'+'}${rp(net)}</p><p class="text-body-md text-inkv">${inc?'Menabung '+Math.round(net/inc*100)+'% dari pemasukan':'Belum ada pemasukan'}</p></article>
+ </section>
+ <div class="grid grid-cols-12 gap-6 items-start">
+ <div class="col-span-12 lg:col-span-8 flex flex-col gap-6">
+  <section class="${card} flex flex-col gap-4"><div class="flex flex-wrap justify-between gap-2"><h2 class="font-headline text-title-lg">Pengeluaran per hari</h2><span class="text-body-md text-inkv">Rata-rata ${rp(exp/nd)}/hari · batas ${rp(a.limit)}</span></div>
+   <div class="relative h-40 flex items-end gap-[2px]" role="img" aria-label="Grafik pengeluaran harian">${days.map((v,i)=>{const k=rm+'-'+p2(i+1);return`<div class="flex-1 h-full flex flex-col justify-end" title="${i+1} ${esc(monthName(rm,{month:'short'}))}: ${rp(v)}"><div class="rounded-t-sm ${v>a.limit?'bg-err':k===todayK?'bg-ter':'bg-pri'}" style="height:${v?Math.max(2,v/mx*100):0}%"></div></div>`}).join('')}
+   ${a.limit<mx?`<div class="absolute left-0 right-0 border-t border-dashed border-err" style="bottom:${a.limit/mx*100}%"></div>`:''}</div>
+   <div class="flex justify-between font-mono text-mono-sm text-inkv"><span>1</span><span>${Math.ceil(nd/2)}</span><span>${nd}</span></div></section>
+  <section class="${card} flex flex-col gap-3"><div class="flex flex-wrap justify-between gap-2"><h2 class="font-headline text-title-lg">Semua transaksi</h2><input id="q" type="search" placeholder="Cari transaksi…" aria-label="Cari transaksi" class="${inp} sm:w-56"></div><p class="text-body-md text-inkv">${list.length} transaksi · ketuk untuk ubah atau hapus</p>
+   <div id="mlist" class="divide-y divide-[var(--olv)]">${list.length?list.map(txRow).join(''):empty('receipt_long','Tidak ada transaksi di bulan ini.')}</div></section>
+ </div>
+ <aside class="col-span-12 lg:col-span-4 flex flex-col gap-6">
+  <section class="${card} flex flex-col gap-3"><h2 class="font-headline text-title-lg">Pengeluaran per kategori</h2>${cats.length?cats.map(({c,s})=>{const p=exp?s/exp*100:0;return`<div class="flex flex-col gap-1"><div class="flex justify-between gap-2"><span class="font-label text-label-lg">${esc(c.name)}</span><span class="font-mono text-mono-sm tabnum">${rp(s)}</span></div>${bar(p,c.budget&&s>c.budget?'bg-err':'bg-pri')}<span class="text-body-md text-inkv">${Math.round(p)}% dari pengeluaran${c.budget?' · anggaran '+rp(c.budget):''}</span></div>`}).join(''):empty('pie_chart','Belum ada pengeluaran.')}
+   ${inCats.length?`<h3 class="font-title text-title-md mt-2">Sumber pemasukan</h3>`+inCats.map(({c,s})=>row(c.name,s,'text-ok')).join(''):''}</section>
+  <section class="${card} flex flex-col gap-1"><h2 class="font-headline text-title-lg">Neraca</h2><p class="text-body-md text-inkv mb-2">Posisi saat ini</p>
+   <h3 class="font-label text-label-md text-inkv mt-1">Aset</h3>${a.wallets.map(w=>row(w.name,bal(w))).join('')}${row('Dana di target',gs)}${row('Piutang belum diterima',piut)}
+   <div class="flex justify-between py-2 border-t border-olv font-title"><span>Total aset</span><span class="font-mono tabnum">${rp(aset)}</span></div>
+   <h3 class="font-label text-label-md text-inkv mt-2">Kewajiban</h3>${row('Utang belum dibayar',utg,'text-err')}
+   <div class="mt-3 p-4 rounded-md bg-clow flex justify-between gap-2 items-center"><span class="font-title text-title-md">Kekayaan bersih</span><span class="font-mono text-mono-lg tabnum ${aset-utg<0?'text-err':'text-pri'}">${rp(aset-utg)}</span></div></section>
+ </aside></div></div>`;
+}
+
+function vKategori(){
+ const a=acc(),mk=mkey(Date.now());
+ const grp=(type,t)=>{const C=a.cats.filter(c=>c.type===type);return`<section class="${card} flex flex-col gap-2"><h2 class="font-headline text-title-lg mb-2">${t}</h2>${C.length?C.map(c=>{const s=type==='out'?spent(c.id,mk):sum(txs().filter(x=>x.t==='in'&&x.cat===c.id&&inMonth(x,mk))),p=c.budget?Math.round(s/c.budget*100):0;
+  return`<button type="button" data-act="cat-edit" data-id="${esc(c.id)}" class="w-full text-left py-3 border-t border-olv first:border-0 flex items-center gap-4 hover:bg-clow rounded-md px-2 -mx-2"><span class="w-10 h-10 rounded-md ${type==='in'?'bg-okc text-onokc':'bg-clow text-pri'} flex items-center justify-center shrink-0">${ic(c.icon,'text-title-lg')}</span><span class="flex-1 flex flex-col gap-1"><span class="flex justify-between gap-2"><span class="font-title text-title-md">${esc(c.name)}</span><span class="font-mono text-mono-sm tabnum text-inkv">${rp(s)}${c.budget?' / '+rp(c.budget):''}</span></span>${c.budget?bar(p):`<span class="text-body-md text-inkv">${type==='out'?'Tanpa anggaran':'Bulan ini'}</span>`}</span></button>`}).join(''):empty('category','Belum ada kategori.')}</section>`};
+ const tb=a.cats.filter(c=>c.type==='out').reduce((s,c)=>s+c.budget,0);
+ return`<div class="flex flex-col gap-6"><section class="${card} flex flex-wrap items-center justify-between gap-4"><div><p class="font-label text-label-md text-inkv">Total anggaran bulanan</p><p class="font-mono text-mono-lg tabnum">${rp(tb)}</p><p class="text-body-md text-inkv">Terpakai ${rp(sum(txs().filter(t=>t.t==='out'&&inMonth(t,mk))))} di ${esc(monthName(mk))}</p></div><button type="button" data-act="cat-add" class="${btnP}">${ic('add')}Kategori baru</button></section>
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">${grp('out','Pengeluaran')}${grp('in','Pemasukan')}</div></div>`;
+}
+
+const VF={ringkasan:vRingkasan,target:vTarget,utang:vUtang,dompet:vDompet,laporan:vLaporan,kategori:vKategori};
+const cur=()=>VF[location.hash.slice(1)]?location.hash.slice(1):'ringkasan';
+function render(){
+ const a=acc(),v=cur(),V=VIEWS.find(x=>x[0]===v);
+ const navA=(x,m)=>`<a href="#${x[0]}"${x[0]===v?' aria-current="page"':''} class="flex items-center gap-2 px-3 ${m?'min-h-[40px] rounded-full':'py-2.5 rounded-md'} font-label text-label-lg ${x[0]===v?'bg-pri text-onpri':'text-inkv hover:bg-clow hover:text-ink'}">${ic(x[2],'text-title-lg'+(x[0]===v?' fill':''))}<span>${x[1]}</span></a>`;
+ $('#sb-nav').innerHTML=VIEWS.map(x=>navA(x)).join('');$('#m-nav').innerHTML=VIEWS.map(x=>navA(x,1)).join('');
+ $('#sb-acc').textContent=a.name;$('#h-acc').textContent='Akun: '+a.name.split(' ')[0];
+ $('#sb-wallets').innerHTML=a.wallets.map(w=>`<div class="px-3 py-2 rounded-md flex items-center justify-between gap-2 ${flt===w.id?'bg-clow':''}"><span class="text-body-md truncate">${esc(w.name)}</span><span class="font-mono text-mono-sm text-inkv tabnum">${rpS(bal(w))}</span></div>`).join('');
+ $('#sb-total').textContent=rp(total());$('#m-total').textContent=rpS(total());
+ $('#h-title').textContent=V[3];
+ const today=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'});
+ $('#h-sub').textContent=today+' — '+{ringkasan:'Pantau arus kas keluar masuk hari ini',target:'Tabungan untuk tujuan Anda',utang:'Catat pinjaman dan tagihan pribadi',dompet:'Saldo, dompet dan batas harian',laporan:'Arus kas bulanan dan posisi keuangan',kategori:'Kelompokkan transaksi dan atur anggaran'}[v];
+ const outT=sum(txs().filter(t=>t.t==='out'&&t.ts>=sod()&&t.ts<sod()+DAY)),r=a.limit?(a.limit-outT)/a.limit:1;
+ const b=$('#h-badge');[b.textContent,b.className]=r<0?['Melebihi batas harian','bg-errc text-onerrc']:r<.3?['Hampir capai batas','bg-warnc text-onwarnc']:['Anggaran aman','bg-okc text-onokc'];b.className+=' inline-flex items-center px-3 py-1 rounded-full font-label text-label-md';
+ document.title=V[1]+' — CatatUang';
+ $('#view').innerHTML=VF[v]();
+ const q=$('#quick');if(q){q.addEventListener('input',()=>{draft={d:$('#q-desc').value,a:$('#q-amt').value,w:$('#q-w').value,c:$('#q-c').value}})}
+ const qs=$('#q');if(qs)qs.addEventListener('input',()=>{const s=qs.value.toLowerCase();document.querySelectorAll('#mlist .tx-row').forEach(r=>r.hidden=!r.dataset.s.includes(s))});
+}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+function txForm(t){
+ const a=acc(),c=catOf(t.cat);
+ if(t.t!=='in'&&t.t!=='out'&&t.t!=='tr'){openModal(`${mHead(t.desc,dd(t.ts)+' '+tm(t.ts)+' · '+wName(t.w))}<p class="font-mono text-mono-lg tabnum my-4">${rp(t.amt)}</p><p class="text-body-md text-inkv mb-4">Transaksi ini terhubung ke ${t.goal?'target tabungan':'utang/piutang'}. Menghapusnya juga mengembalikan angka di sana.</p><div class="flex justify-end gap-2"><button type="button" data-act="close" class="${btnS}">Tutup</button><button type="button" data-act="tx-del" data-id="${esc(t.id)}" class="${btnD}">${ic('delete')}Hapus</button></div>`);return}
+ const fields=[{k:'desc',label:'Keterangan',value:t.desc,req:1},{k:'amt',label:'Nominal (Rp)',type:'number',value:t.amt,half:1},{k:'date',label:'Tanggal',type:'date',value:dkey(t.ts),half:1},{k:'w',label:t.t==='tr'?'Dari dompet':'Dompet',type:'select',options:wOpts(),value:t.w,half:1}];
+ if(t.t==='tr')fields.push({k:'to',label:'Ke dompet',type:'select',options:wOpts(),value:t.to,half:1});
+ else fields.push({k:'cat',label:'Kategori',type:'select',options:a.cats.filter(x=>x.type===t.t).map(x=>[x.id,x.name]),value:t.cat,half:1});
+ form({title:'Ubah transaksi',sub:t.t==='in'?'Pemasukan':t.t==='out'?'Pengeluaran':'Pindah saldo',fields,submit:v=>{if(posAmt(v.amt))return posAmt(v.amt);if(!v.desc)return'Isi keterangan.';if(!v.date)return'Isi tanggal.';if(t.t==='tr'&&v.w===v.to)return'Dompet asal dan tujuan harus berbeda.';
+  commit(()=>{const x=S.tx.find(y=>y.id===t.id);Object.assign(x,{desc:v.desc,amt:v.amt,w:v.w,ts:pd(v.date)+(t.ts-sod(t.ts))});if(t.t==='tr')x.to=v.to;else x.cat=v.cat},'Transaksi diperbarui')},
+  del:()=>delTx(t.id)});
+}
+function delTx(id){commit(()=>{const t=S.tx.find(x=>x.id===id);if(!t)return false;const a=S.accounts.find(x=>x.id===t.acc);
+ if(t.goal){const g=a.goals.find(x=>x.id===t.goal);if(g)g.saved-=t.t==='goal'?t.amt:-t.amt}
+ if(t.debt&&t.pay){const d=a.debts.find(x=>x.id===t.debt);if(d)d.paid-=t.amt}
+ S.tx=S.tx.filter(x=>x.id!==id)},'Transaksi dihapus',true)}
+const addTx=o=>S.tx.push({id:uid(),acc:acc().id,ts:Date.now(),cat:null,...o});
+
+function goalForm(g){form({title:g?'Ubah target':'Target baru',fields:[{k:'name',label:'Nama target',value:g?.name,req:1,ph:'Contoh: Dana pendidikan anak'},{k:'target',label:'Jumlah target (Rp)',type:'number',value:g?.target,half:1},{k:'due',label:'Tenggat (opsional)',type:'date',value:g?.due,half:1},...(g?[]:[{k:'saved',label:'Sudah terkumpul (Rp)',type:'number',value:0,hint:'Tidak mengurangi saldo dompet.'}])],
+ submit:v=>{if(!v.name)return'Isi nama target.';if(posAmt(v.target))return'Jumlah target harus lebih dari 0.';commit(()=>{if(g)Object.assign(acc().goals.find(x=>x.id===g.id),{name:v.name,target:v.target,due:v.due});else acc().goals.push({id:uid(),name:v.name,target:v.target,due:v.due,saved:v.saved>0?v.saved:0})},g?'Target diperbarui':'Target dibuat')},
+ del:g&&(()=>commit(()=>{acc().goals=acc().goals.filter(x=>x.id!==g.id)},'Target dihapus',true))})}
+function goalDep(g){form({title:g.name,sub:'Terkumpul '+rp(g.saved)+' dari '+rp(g.target),ok:'Simpan',fields:[{k:'mode',label:'Jenis',type:'select',options:[['goal','Setor ke target'],['goalout','Tarik dari target']],half:1},{k:'amt',label:'Nominal (Rp)',type:'number',half:1,value:Math.max(0,Math.min(500000,g.target-g.saved))},{k:'w',label:'Dompet',type:'select',options:wOpts('Tanpa dompet (hanya catat)'),value:acc().wallets[0]?.id,hint:'Saldo dompet ikut berkurang saat setor, bertambah saat tarik.'}],
+ submit:v=>{if(posAmt(v.amt))return posAmt(v.amt);if(v.mode==='goalout'&&v.amt>g.saved)return'Melebihi dana yang terkumpul.';commit(()=>{const x=acc().goals.find(y=>y.id===g.id);x.saved+=v.mode==='goal'?v.amt:-v.amt;if(v.w)addTx({t:v.mode,w:v.w,amt:v.amt,goal:g.id,desc:(v.mode==='goal'?'Setor ke ':'Tarik dari ')+g.name})},v.mode==='goal'?'Setoran dicatat':'Penarikan dicatat',true)}})}
+
+function debtForm(d){form({title:d?'Ubah catatan':'Catat utang / piutang',fields:[...(d?[]:[{k:'kind',label:'Jenis',type:'select',options:[['utang','Utang (saya meminjam)'],['piutang','Piutang (saya meminjamkan)']]}]),{k:'name',label:'Nama / pihak',value:d?.name,req:1,ph:'Contoh: Kak Rina'},{k:'amt',label:'Jumlah (Rp)',type:'number',value:d?.amt,half:1},{k:'due',label:'Jatuh tempo',type:'date',value:d?.due||dkey(Date.now()+30*DAY),half:1},{k:'note',label:'Catatan (opsional)',value:d?.note},...(d?[]:[{k:'w',label:'Catat ke dompet',type:'select',options:wOpts('Tidak (hanya dicatat)'),value:'',hint:'Utang menambah saldo dompet, piutang menguranginya.'}])],
+ submit:v=>{if(!v.name)return'Isi nama.';if(posAmt(v.amt))return posAmt(v.amt);if(!v.due)return'Isi tanggal jatuh tempo.';if(d&&v.amt<d.paid)return'Jumlah tidak boleh di bawah yang sudah dibayar.';
+  commit(()=>{if(d)Object.assign(acc().debts.find(x=>x.id===d.id),{name:v.name,amt:v.amt,due:v.due,note:v.note});else{const id=uid();acc().debts.push({id,kind:v.kind,name:v.name,amt:v.amt,paid:0,due:v.due,note:v.note});if(v.w)addTx({t:v.kind==='utang'?'din':'dout',w:v.w,amt:v.amt,debt:id,desc:(v.kind==='utang'?'Pinjam dari ':'Pinjamkan ke ')+v.name})}},d?'Catatan diperbarui':'Catatan dibuat')},
+ del:d&&(()=>commit(()=>{acc().debts=acc().debts.filter(x=>x.id!==d.id)},'Catatan dihapus',true))})}
+function debtPay(d){const u=d.kind==='utang';form({title:(u?'Bayar ':'Terima dari ')+d.name,sub:'Sisa '+rp(left(d)),fields:[{k:'amt',label:'Nominal (Rp)',type:'number',value:left(d),half:1},{k:'w',label:u?'Bayar dari dompet':'Masuk ke dompet',type:'select',options:wOpts('Tanpa dompet'),value:acc().wallets[0]?.id,half:1}],
+ submit:v=>{if(posAmt(v.amt))return posAmt(v.amt);if(v.amt>left(d))return'Melebihi sisa '+rp(left(d))+'.';commit(()=>{acc().debts.find(x=>x.id===d.id).paid+=v.amt;if(v.w)addTx({t:u?'dout':'din',w:v.w,amt:v.amt,debt:d.id,pay:1,desc:(u?'Bayar utang ke ':'Terima piutang dari ')+d.name})},v.amt===left(d)?'Lunas!':'Pembayaran dicatat',true)}})}
+
+function walletForm(w){form({title:w?'Ubah dompet':'Dompet baru',fields:[{k:'name',label:'Nama dompet',value:w?.name,req:1,ph:'Contoh: E-wallet'},{k:'init',label:'Saldo awal (Rp)',type:'number',value:w?.init??0,hint:'Saldo sebelum transaksi pertama dicatat.'}],
+ submit:v=>{if(!v.name)return'Isi nama dompet.';if(isNaN(v.init))return'Isi saldo awal (boleh 0).';commit(()=>{if(w)Object.assign(acc().wallets.find(x=>x.id===w.id),{name:v.name,init:v.init});else acc().wallets.push({id:uid(),name:v.name,init:v.init})},w?'Dompet diperbarui':'Dompet ditambahkan')},
+ del:w&&(()=>{if(acc().wallets.length<2)return toast('Minimal harus ada satu dompet.');if(txs().some(t=>t.w===w.id||t.to===w.id))return toast('Dompet masih punya transaksi. Hapus atau pindahkan transaksinya dulu.');commit(()=>{acc().wallets=acc().wallets.filter(x=>x.id!==w.id)},'Dompet dihapus',true)})})}
+function transferForm(){const W=acc().wallets;if(W.length<2)return toast('Tambahkan dompet kedua dulu.');form({title:'Pindah saldo',fields:[{k:'w',label:'Dari',type:'select',options:wOpts(),value:W[0].id,half:1},{k:'to',label:'Ke',type:'select',options:wOpts(),value:W[1].id,half:1},{k:'amt',label:'Nominal (Rp)',type:'number'},{k:'desc',label:'Keterangan',value:'Pindah saldo'}],
+ submit:v=>{if(v.w===v.to)return'Pilih dompet yang berbeda.';if(posAmt(v.amt))return posAmt(v.amt);commit(()=>addTx({t:'tr',w:v.w,to:v.to,amt:v.amt,desc:v.desc||'Pindah saldo'}),'Saldo dipindahkan',true)}})}
+
+function catForm(c){form({title:c?'Ubah kategori':'Kategori baru',fields:[{k:'name',label:'Nama kategori',value:c?.name,req:1},{k:'type',label:'Jenis',type:'select',options:[['out','Pengeluaran'],['in','Pemasukan']],value:c?.type||'out',half:1},{k:'budget',label:'Anggaran per bulan (Rp)',type:'number',value:c?.budget??0,half:1,hint:'Isi 0 jika tanpa anggaran.'},{k:'icon',label:'Ikon',type:'icons',value:c?.icon||'receipt_long'}],
+ submit:v=>{if(!v.name)return'Isi nama kategori.';if(c&&v.type!==c.type&&txs().some(t=>t.cat===c.id))return'Jenis tidak bisa diubah karena kategori sudah dipakai.';commit(()=>{const o={name:v.name,type:v.type,budget:v.budget>0?v.budget:0,icon:v.icon};if(c)Object.assign(acc().cats.find(x=>x.id===c.id),o);else acc().cats.push({id:uid(),...o})},c?'Kategori diperbarui':'Kategori ditambahkan')},
+ del:c&&(()=>commit(()=>{acc().cats=acc().cats.filter(x=>x.id!==c.id)},'Kategori dihapus',true))})}
+
+function accModal(){openModal(`${mHead('Akses & ganti akun','Setiap akun punya dompet, kategori dan catatan sendiri')}<div class="flex flex-col gap-2 my-4">${S.accounts.map(a=>{const on=a.id===S.active,prevA=S.active;S.active=a.id;const t=total();S.active=prevA;return`<button type="button" data-act="acc-sw" data-id="${esc(a.id)}" class="w-full p-4 rounded-md text-left flex items-center justify-between gap-2 ${on?'bg-clow border border-pri':'bg-low border border-olv hover:bg-clow'}"><span><span class="block font-title text-title-md">${esc(a.name)}</span><span class="block text-body-md text-inkv">${esc(a.email||'Tanpa email')} • ${a.wallets.length} dompet</span></span><span class="text-right shrink-0"><span class="block font-mono text-mono-md tabnum">${rp(t)}</span>${on?'<span class="inline-flex px-2 py-0.5 rounded-full bg-okc text-onokc font-label text-label-md">Aktif</span>':''}</span></button>`}).join('')}</div><div class="flex flex-wrap gap-2 justify-end"><button type="button" data-act="acc-edit" class="${btnS}">${ic('tune')}Ubah akun aktif</button><button type="button" data-act="acc-new" class="${btnP}">${ic('person_add')}Buat akun baru</button></div>`)}
+function accNew(){form({title:'Buat akun baru',sub:'Dashboard yang sama, data terpisah',ok:'Buat & masuk',fields:[{k:'name',label:'Nama akun',req:1,ph:'Contoh: Tabungan Pendidikan Anak'},{k:'email',label:'Email (opsional)',type:'email',ph:'nama@email.com'},{k:'init',label:'Saldo awal (Rp)',type:'number',value:0,half:1},{k:'limit',label:'Batas harian (Rp)',type:'number',value:250000,half:1}],
+ submit:v=>{if(!v.name)return'Isi nama akun.';commit(()=>{const a=blankAcc(v.name,v.email,v.init>0?v.init:0,v.limit>0?v.limit:250000);S.accounts.push(a);S.active=a.id;flt='all'},'Akun "'+v.name+'" dibuat')}})}
+function accEdit(){const a=acc();form({title:'Ubah akun',fields:[{k:'name',label:'Nama akun',value:a.name,req:1},{k:'email',label:'Email (opsional)',type:'email',value:a.email},{k:'limit',label:'Batas pengeluaran harian (Rp)',type:'number',value:a.limit}],
+ submit:v=>{if(!v.name)return'Isi nama akun.';if(posAmt(v.limit))return'Batas harian harus lebih dari 0.';commit(()=>Object.assign(acc(),{name:v.name,email:v.email,limit:v.limit}),'Akun diperbarui')},
+ del:S.accounts.length>1&&(()=>commit(()=>{const id=a.id;S.accounts=S.accounts.filter(x=>x.id!==id);S.tx=S.tx.filter(t=>t.acc!==id);S.active=S.accounts[0].id},'Akun dihapus',true))})}
+function importModal(){openModal(`${mHead('Pulihkan dari cadangan','Tempel teks cadangan JSON yang pernah Anda salin. Semua data sekarang akan diganti.')}<textarea id="imp" rows="7" class="${inp} font-mono text-mono-sm my-4" aria-label="Teks cadangan"></textarea><p id="imp-err" class="text-err text-body-md mb-3" hidden></p><div class="flex justify-end gap-2"><button type="button" data-act="close" class="${btnS}">Batal</button><button type="button" data-act="imp-go" class="${btnP}">Pulihkan</button></div>`)}
+
+document.addEventListener('submit',e=>{if(e.target.id!=='quick')return;e.preventDefault();
+ const d=$('#q-desc').value.trim(),amt=Number($('#q-amt').value),w=$('#q-w').value,c=catOf($('#q-c').value),err=$('#q-err');
+ if(!d||!(amt>0)||!c){err.textContent=!d?'Isi keterangan transaksi.':!c?'Pilih kategori.':'Nominal harus lebih dari 0.';err.hidden=false;return}
+ draft={w,c:c.id};commit(()=>addTx({t:c.type,w,amt,cat:c.id,desc:d}),(c.type==='in'?'Pemasukan ':'Pengeluaran ')+rp(amt)+' dicatat',true);$('#q-desc')?.focus()});
+
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;const id=el.dataset.id,a=acc();
+ switch(el.dataset.act){
+  case'close':closeModal();break;
+  case'flt':flt=el.dataset.v;render();break;
+  case'tx':{const t=S.tx.find(x=>x.id===id);if(t)txForm(t);break}
+  case'tx-del':closeModal();delTx(id);break;
+  case'goal-add':goalForm();break;
+  case'goal-edit':goalForm(a.goals.find(x=>x.id===id));break;
+  case'goal-dep':goalDep(a.goals.find(x=>x.id===id));break;
+  case'debt-add':debtForm();break;
+  case'debt-edit':debtForm(a.debts.find(x=>x.id===id));break;
+  case'debt-pay':debtPay(a.debts.find(x=>x.id===id));break;
+  case'w-add':walletForm();break;
+  case'w-edit':walletForm(a.wallets.find(x=>x.id===id));break;
+  case'w-tr':transferForm();break;
+  case'cat-add':catForm();break;
+  case'cat-edit':catForm(a.cats.find(x=>x.id===id));break;
+  case'acc':accModal();break;
+  case'acc-sw':S.active=id;flt='all';save();closeModal();render();toast('Beralih ke '+acc().name);break;
+  case'acc-new':accNew();break;
+  case'acc-edit':accEdit();break;
+  case'm-prev':case'm-next':{const[y,m]=rm.split('-').map(Number);rm=mkey(new Date(y,m-1+(el.dataset.act==='m-next'?1:-1),1).getTime());render();break}
+  case'sample-keep':commit(()=>{S.sample=false});break;
+  case'sample-clear':commit(()=>{const x=blankAcc('Pribadi & Rumah Tangga','',0,250000);S={v:1,sample:false,active:x.id,accounts:[x],tx:[]};flt='all'},'Data contoh dihapus',true);break;
+  case'copy-json':try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Cadangan disalin. Simpan di catatan Anda.')}catch{toast('Browser menolak menyalin.')}break;
+  case'import':importModal();break;
+  case'imp-go':{try{const x=JSON.parse($('#imp').value);if(!Array.isArray(x.accounts)||!x.accounts.length||!Array.isArray(x.tx))throw 0;closeModal();commit(()=>{S={v:1,sample:false,active:x.active,accounts:x.accounts,tx:x.tx}},'Data dipulihkan',true)}catch{const m=$('#imp-err');m.textContent='Teks cadangan tidak valid.';m.hidden=false}break}
+ }
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+
+function start(d){
+ draft=d?.draft||{};
+ try{const x=JSON.parse(localStorage.getItem(LS));if(x?.accounts?.length)S=x}catch{}
+ if(!S)S=seed();
+ render();
+ window.claude?.hot?.snapshot?.(()=>({draft}));
+ connect();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
