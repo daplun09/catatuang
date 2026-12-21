@@ -106,7 +106,7 @@ const btnD='inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] ro
 const inp='w-full px-3.5 py-2.5 min-h-[44px] rounded-md bg-low border-olv text-[16px] text-ink placeholder:text-inkv focus:border-pri focus:ring-1 focus:ring-pri';
 const lbl='font-label text-label-md text-ink';
 const ICONS=['shopping_basket','local_cafe','restaurant','bolt','water_drop','wifi','home','directions_car','local_gas_station','school','medical_services','checkroom','sports_esports','redeem','pets','child_care','savings','payments','work','storefront','inventory_2','receipt_long'];
-const VIEWS=[['ringkasan','Ringkasan Harian','today','Ringkasan Keuangan Harian'],['bulanan','Dashboard Bulanan','monitoring','Dashboard Bulanan'],['target','Target & Goals','flag','Target & Goals'],['utang','Utang & Piutang','receipt_long','Utang & Piutang'],['dompet','Pengaturan Dompet','account_balance_wallet','Pengaturan Dompet'],['laporan','Laporan & Neraca','balance','Laporan & Neraca'],['kategori','Kategori','category','Kategori & Anggaran']];
+const VIEWS=[['ringkasan','Ringkasan Harian','today','Ringkasan Keuangan Harian'],['bulanan','Dashboard Bulanan','monitoring','Dashboard Bulanan'],['kekayaan','Dashboard Kekayaan','account_balance','Kekayaan, Piutang & Goals'],['target','Target & Goals','flag','Target & Goals'],['utang','Utang & Piutang','receipt_long','Utang & Piutang'],['dompet','Pengaturan Dompet','account_balance_wallet','Pengaturan Dompet'],['laporan','Laporan & Neraca','balance','Laporan & Neraca'],['kategori','Kategori','category','Kategori & Anggaran']];
 
 const defCats=()=>[
  {id:'dapur',name:'Kebutuhan Dapur',icon:'shopping_basket',type:'out',budget:2000000},
@@ -175,7 +175,8 @@ const monthName=(mk,o={month:'long',year:'numeric'})=>{const[y,m]=mk.split('-').
 let remote=null,base='',ready=false,edited=false,saved={},timer,busy=false,again=false;
 function setSync(s){const m={local:['devices','Tersimpan di browser ini'],loading:['sync','Memuat data akun…'],saving:['sync','Menyimpan…'],ok:['cloud_done','Tersimpan di akun Anda'],err:['cloud_off','Gagal menyimpan, dicoba lagi']}[s]||['devices',''];$('#sync').innerHTML=ic(m[0],'text-body-lg')+esc(m[1])}
 function split(){const docs={meta:{k:'meta',v:1,sample:!!S.sample,active:S.active,accounts:S.accounts}};for(const t of S.tx){const k='tx-'+mkey(t.ts);(docs[k]??={k,items:[]}).items.push(t)}for(const k in saved)if(!(k in docs))docs[k]={k,items:[]};return docs}
-function save(){edited=true;try{localStorage.setItem(LS,JSON.stringify(S))}catch{}clearTimeout(timer);timer=setTimeout(flush,500)}
+function snap(){try{const a=acc(),K=worth();(a.hist??={})[mkey(Date.now())]={g:K.g,p:K.p,u:K.u}}catch{}}
+function save(){snap();edited=true;try{localStorage.setItem(LS,JSON.stringify(S))}catch{}clearTimeout(timer);timer=setTimeout(flush,500)}
 async function flush(){
  if(!remote||!ready)return;
  if(busy){again=true;return}
@@ -429,7 +430,70 @@ function vBulanan(){
  </aside></div></div>`;
 }
 
-const VF={ringkasan:vRingkasan,bulanan:vBulanan,target:vTarget,utang:vUtang,dompet:vDompet,laporan:vLaporan,kategori:vKategori};
+function vKekayaan(){
+ const a=acc(),K=worth(),now=Date.now(),cm=mkey(now),[cy,cmo]=cm.split('-').map(Number);
+ const hist=a.hist||{},keys=Object.keys(hist).sort();
+ const months=Array.from({length:12},(_,i)=>mkey(new Date(cy,cmo-12+i,1).getTime()));
+ const pts=months.map(k=>{const[y,m]=k.split('-').map(Number),end=new Date(y,m,1).getTime();
+  const w=a.wallets.reduce((s,x)=>s+txs().filter(t=>t.ts<end).reduce((q,t)=>q+eff(t,x.id),x.init),0);
+  const sk=keys.find(x=>x>=k),h=k===cm?{g:K.g,p:K.p,u:K.u}:(hist[k]||(sk?hist[sk]:{g:K.g,p:K.p,u:K.u}));
+  return{k,net:w+h.g+h.p-h.u,est:k!==cm&&!hist[k]}});
+ const first=pts.findIndex(p=>txs().some(t=>mkey(t.ts)<=p.k)),P=pts.slice(Math.max(0,first));
+ const prev=P.length>1?P[P.length-2].net:null,d1=prev===null?null:K.net-prev,d6=P.length>6?K.net-P[P.length-7].net:null;
+ const mxA=Math.max(1,...P.map(p=>Math.abs(p.net))),neg=P.some(p=>p.net<0);
+ const chip=(v,l)=>v===null?'':`<span class="${v<0?'text-err':'text-ok'}">${v<0?'▼':'▲'} ${rp(Math.abs(v))}</span> <span class="text-inkv">${l}</span>`;
+ const ratio=K.aset?Math.round(K.u/K.aset*100):0;
+ const comp=[['Saldo dompet',K.w,'bg-pri'],['Dana di target',K.g,'bg-ter'],['Piutang',K.p,'bg-ok']];
+ const PI=a.debts.filter(d=>d.kind==='piutang'),open=PI.filter(d=>left(d)>0),pTot=PI.reduce((s,d)=>s+d.amt,0),pPaid=PI.reduce((s,d)=>s+d.paid,0);
+ const bucket=[['Belum jatuh tempo',d=>daysTo(d.due)>=0,'bg-ok'],['Lewat 1–30 hari',d=>{const n=daysTo(d.due);return n<0&&n>=-30},'bg-warn'],['Lewat lebih dari 30 hari',d=>daysTo(d.due)<-30,'bg-err']].map(([l,f,c])=>({l,c,v:open.filter(f).reduce((s,d)=>s+left(d),0),n:open.filter(f).length}));
+ const G=a.goals,gS=G.reduce((s,g)=>s+g.saved,0),gT=G.reduce((s,g)=>s+g.target,0),t90=now-90*DAY;
+ const gx=G.map(g=>{const dep=txs().filter(t=>t.goal===g.id&&t.ts>=t90).reduce((s,t)=>s+(t.t==='goal'?t.amt:-t.amt),0),avg=Math.max(0,dep/3),rem=Math.max(0,g.target-g.saved),n=g.due?daysTo(g.due):null,mLeft=n!==null&&n>0?Math.max(1,Math.ceil(n/30)):null,need=mLeft?Math.ceil(rem/mLeft/1000)*1000:null,eta=avg>0?Math.ceil(rem/avg):null;
+  const st=rem<=0?['Tercapai','bg-okc text-onokc']:n!==null&&n<=0?['Lewat tenggat','bg-errc text-onerrc']:!avg?['Belum ada setoran 3 bulan terakhir','bg-warnc text-onwarnc']:mLeft&&eta>mLeft?['Terlambat ± '+(eta-mLeft)+' bulan','bg-warnc text-onwarnc']:['Sesuai jadwal','bg-okc text-onokc'];
+  return{g,avg,rem,need,eta,st,p:Math.round(g.saved/g.target*100)}});
+ const box=(l,v,c,sub)=>`<article class="${card} flex flex-col gap-1"><p class="font-label text-label-md text-inkv">${l}</p><p class="font-mono text-mono-lg tabnum ${c||''}">${v}</p><p class="text-body-md">${sub||''}</p></article>`;
+ return`<div class="flex flex-col gap-6">
+ <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+  ${box('Kekayaan bersih',rp(K.net),K.net<0?'text-err':'text-pri',chip(d1,'vs bulan lalu')||'<span class="text-inkv">Mulai tercatat bulan ini</span>')}
+  ${box('Total aset',rp(K.aset),'','<span class="text-inkv">Dompet, target dan piutang</span>')}
+  ${box('Total utang',rp(K.u),K.u?'text-err':'',`<span class="${ratio>50?'text-err':ratio>30?'text-warn':'text-inkv'}">Rasio utang ${ratio}% dari aset</span>`)}
+  ${box('Perubahan 6 bulan',d6===null?'–':(d6<0?'-':'+')+rp(Math.abs(d6)).replace('-',''),d6<0?'text-err':'text-ok','<span class="text-inkv">Dibanding 6 bulan lalu</span>')}
+ </section>
+ <div class="grid grid-cols-12 gap-6 items-start">
+ <section class="col-span-12 lg:col-span-8 ${card} flex flex-col gap-4"><div class="flex flex-wrap justify-between gap-2"><h2 class="font-headline text-title-lg">Kekayaan bersih per bulan</h2><span class="text-body-md text-inkv">Posisi akhir bulan</span></div>
+  <div class="h-48 flex gap-2" role="img" aria-label="Grafik kekayaan bersih per bulan">${P.map(p=>{const h=Math.max(2,Math.abs(p.net)/mxA*100);return`<div class="flex-1 h-full flex flex-col" title="${esc(monthName(p.k))}: ${rp(p.net)}${p.est?' (perkiraan)':''}"><div class="${neg?'h-1/2':'h-full'} flex items-end">${p.net>=0?`<div class="w-full rounded-t-sm ${p.k===cm?'bg-pri':'bg-pri opacity-60'}" style="height:${h}%"></div>`:''}</div>${neg?`<div class="h-1/2 border-t border-olv">${p.net<0?`<div class="w-full rounded-b-sm bg-err" style="height:${h}%"></div>`:''}</div>`:''}</div>`}).join('')}</div>
+  <div class="flex gap-2">${P.map(p=>`<div class="flex-1 text-center"><p class="font-label text-label-md ${p.k===cm?'text-pri':'text-inkv'}">${esc(monthName(p.k,{month:'short'}))}</p><p class="font-mono text-[11px] tabnum ${p.net<0?'text-err':'text-inkv'}">${rpS(p.net).replace('Rp ','')}</p></div>`).join('')}</div>
+  <p class="text-body-md text-inkv">Saldo dompet tiap bulan dihitung dari transaksi. Nilai target, piutang dan utang tercatat otomatis setiap ada perubahan; bulan sebelum pencatatan dimulai memakai nilai terdekat (perkiraan).</p></section>
+ <section class="col-span-12 lg:col-span-4 ${card} flex flex-col gap-3"><h2 class="font-headline text-title-lg">Komposisi</h2>
+  <div class="flex h-3 rounded-full overflow-hidden bg-chigh">${comp.map(([l,v,c])=>K.aset&&v>0?`<div class="${c}" style="width:${v/K.aset*100}%" title="${l}"></div>`:'').join('')}</div>
+  ${comp.map(([l,v,c])=>`<div class="flex justify-between gap-2 text-body-md"><span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-sm ${c}"></span>${l}</span><span class="font-mono tabnum">${rp(v)} <span class="text-inkv">${K.aset?Math.round(v/K.aset*100):0}%</span></span></div>`).join('')}
+  <div class="flex justify-between gap-2 text-body-md border-t border-olv pt-2"><span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-err"></span>Utang</span><span class="font-mono tabnum text-err">-${rp(K.u)}</span></div>
+  <div class="flex justify-between gap-2 font-title"><span>Kekayaan bersih</span><span class="font-mono tabnum ${K.net<0?'text-err':''}">${rp(K.net)}</span></div>
+  <div class="flex flex-col gap-1 mt-1"><span class="text-body-md text-inkv">Rasio utang terhadap aset</span>${bar(ratio,ratio>50?'bg-err':ratio>30?'bg-warn':'bg-ok')}<span class="text-body-md">${ratio}% · ${ratio>50?'tinggi, prioritaskan pelunasan':ratio>30?'perlu diawasi':'sehat'}</span></div></section>
+ </div>
+
+ <section class="${card} flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Piutang</h2><a href="#utang" class="text-pri font-label text-label-lg inline-flex items-center gap-1 min-h-[36px]">Kelola${ic('arrow_forward')}</a></div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   <div><p class="font-label text-label-md text-inkv">Belum diterima</p><p class="font-mono text-mono-lg tabnum text-ok">${rp(K.p)}</p><p class="text-body-md text-inkv">${open.length} orang</p></div>
+   <div><p class="font-label text-label-md text-inkv">Sudah tertagih</p><p class="font-mono text-mono-lg tabnum">${pTot?Math.round(pPaid/pTot*100):0}%</p><p class="text-body-md text-inkv">${rp(pPaid)} dari ${rp(pTot)}</p></div>
+   <div><p class="font-label text-label-md text-inkv">Lewat jatuh tempo</p><p class="font-mono text-mono-lg tabnum ${bucket[1].v+bucket[2].v?'text-err':''}">${rp(bucket[1].v+bucket[2].v)}</p><p class="text-body-md text-inkv">${bucket[1].n+bucket[2].n} orang</p></div>
+  </div>
+  <div class="flex flex-col gap-2"><span class="font-label text-label-md text-inkv">Umur piutang</span><div class="flex h-3 rounded-full overflow-hidden bg-chigh">${bucket.map(b=>K.p&&b.v?`<div class="${b.c}" style="width:${b.v/K.p*100}%" title="${b.l}"></div>`:'').join('')}</div>
+   <div class="flex flex-wrap gap-x-5 gap-y-1">${bucket.map(b=>`<span class="inline-flex items-center gap-2 text-body-md"><span class="w-3 h-3 rounded-sm ${b.c}"></span>${b.l}: <b class="font-mono tabnum">${rp(b.v)}</b></span>`).join('')}</div></div>
+  <div class="flex flex-col">${PI.length?[...PI].sort((x,y)=>(left(x)<=0)-(left(y)<=0)||pd(x.due)-pd(y.due)).map(d=>{const l=left(d),n=daysTo(d.due),p=Math.round(d.paid/d.amt*100);return`<div class="py-3 border-t border-olv flex flex-wrap items-center gap-3 ${l<=0?'opacity-60':''}"><div class="flex-1 min-w-[200px] flex flex-col gap-1"><div class="flex flex-wrap items-center gap-2"><span class="font-title text-title-md">${esc(d.name)}</span><span class="px-2 py-0.5 rounded-full font-label text-label-md ${l<=0?'bg-okc text-onokc':n<0?'bg-errc text-onerrc':n<=3?'bg-warnc text-onwarnc':'bg-clow text-inkv'}">${l<=0?'Lunas':esc(dueTxt(n))}</span></div>${bar(p,'bg-ok')}</div><div class="text-right"><p class="font-mono text-mono-md tabnum">${rp(Math.max(0,l))}</p><p class="text-body-md text-inkv">${p}% diterima</p></div></div>`}).join(''):empty('handshake','Belum ada piutang.','debt-add','Catat piutang')}</div></section>
+
+ <section class="${card} flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Target & Goals</h2><a href="#target" class="text-pri font-label text-label-lg inline-flex items-center gap-1 min-h-[36px]">Kelola${ic('arrow_forward')}</a></div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   <div><p class="font-label text-label-md text-inkv">Terkumpul</p><p class="font-mono text-mono-lg tabnum">${rp(gS)}</p><p class="text-body-md text-inkv">dari ${rp(gT)}</p></div>
+   <div><p class="font-label text-label-md text-inkv">Kemajuan total</p><p class="font-mono text-mono-lg tabnum text-pri">${gT?Math.round(gS/gT*100):0}%</p>${bar(gT?gS/gT*100:0)}</div>
+   <div><p class="font-label text-label-md text-inkv">Sesuai jadwal</p><p class="font-mono text-mono-lg tabnum">${gx.filter(x=>x.st[0]==='Sesuai jadwal'||x.st[0]==='Tercapai').length} / ${G.length}</p><p class="text-body-md text-inkv">target</p></div>
+  </div>
+  <div class="scroll"><table class="w-full text-body-md min-w-[640px]"><thead><tr class="text-left text-inkv font-label text-label-md"><th class="py-2 pr-3">Target</th><th class="py-2 pr-3">Kemajuan</th><th class="py-2 pr-3 text-right">Kurang</th><th class="py-2 pr-3 text-right">Perlu/bulan</th><th class="py-2 pr-3 text-right">Rata-rata setor</th><th class="py-2">Status</th></tr></thead>
+  <tbody>${gx.length?gx.map(x=>`<tr class="border-t border-olv"><td class="py-3 pr-3"><span class="font-title text-title-md">${esc(x.g.name)}</span><span class="block text-inkv">${x.g.due?'Tenggat '+esc(new Date(pd(x.g.due)).toLocaleDateString('id-ID',{month:'short',year:'numeric'})):'Tanpa tenggat'}</span></td><td class="py-3 pr-3 w-40"><div class="flex items-center gap-2">${bar(x.p,x.p>=100?'bg-ok':'bg-pri')}<span class="font-mono tabnum">${x.p}%</span></div></td><td class="py-3 pr-3 text-right font-mono tabnum">${rp(x.rem)}</td><td class="py-3 pr-3 text-right font-mono tabnum">${x.need?rp(x.need):'–'}</td><td class="py-3 pr-3 text-right font-mono tabnum">${rp(x.avg)}<span class="block text-inkv font-body">${x.eta?'selesai ± '+x.eta+' bln':''}</span></td><td class="py-3"><span class="px-2 py-0.5 rounded-full font-label text-label-md ${x.st[1]}">${x.st[0]}</span></td></tr>`).join(''):`<tr><td colspan="6">${empty('flag','Belum ada target.','goal-add','Buat target')}</td></tr>`}</tbody></table></div>
+  <p class="text-body-md text-inkv">Rata-rata setor dihitung dari setoran (dikurangi penarikan) 3 bulan terakhir yang dicatat lewat dompet.</p></section>
+ </div>`;
+}
+
+const VF={ringkasan:vRingkasan,bulanan:vBulanan,kekayaan:vKekayaan,target:vTarget,utang:vUtang,dompet:vDompet,laporan:vLaporan,kategori:vKategori};
 const cur=()=>VF[location.hash.slice(1)]?location.hash.slice(1):'ringkasan';
 function render(){
  const a=acc(),v=cur(),V=VIEWS.find(x=>x[0]===v);
@@ -440,7 +504,7 @@ function render(){
  const K=worth();$('#sb-total').textContent=rp(K.net);$('#sb-total').classList.toggle('text-err',K.net<0);$('#sb-break').textContent='Dompet '+rpS(K.w)+(K.u?' · Utang -'+rpS(K.u):'');$('#m-total').textContent=rpS(K.net);$('#m-total').classList.toggle('text-err',K.net<0);
  $('#h-title').textContent=V[3];
  const today=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'});
- $('#h-sub').textContent=today+' — '+{ringkasan:'Pantau arus kas keluar masuk hari ini',bulanan:'Ringkasan dan tren keuangan per bulan',target:'Tabungan untuk tujuan Anda',utang:'Catat pinjaman dan tagihan pribadi',dompet:'Saldo, dompet dan batas harian',laporan:'Arus kas bulanan dan posisi keuangan',kategori:'Kelompokkan transaksi dan atur anggaran'}[v];
+ $('#h-sub').textContent=today+' — '+{ringkasan:'Pantau arus kas keluar masuk hari ini',bulanan:'Ringkasan dan tren keuangan per bulan',kekayaan:'Ukur kekayaan bersih, piutang dan kemajuan target',target:'Tabungan untuk tujuan Anda',utang:'Catat pinjaman dan tagihan pribadi',dompet:'Saldo, dompet dan batas harian',laporan:'Arus kas bulanan dan posisi keuangan',kategori:'Kelompokkan transaksi dan atur anggaran'}[v];
  const outT=sum(txs().filter(t=>t.t==='out'&&t.ts>=sod()&&t.ts<sod()+DAY)),r=a.limit?(a.limit-outT)/a.limit:1;
  const b=$('#h-badge');[b.textContent,b.className]=r<0?['Melebihi batas harian','bg-errc text-onerrc']:r<.3?['Hampir capai batas','bg-warnc text-onwarnc']:['Anggaran aman','bg-okc text-onokc'];b.className+=' inline-flex items-center px-3 py-1 rounded-full font-label text-label-md';
  document.title=V[1]+' — CatatUang';
