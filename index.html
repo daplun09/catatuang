@@ -45,7 +45,9 @@ body{margin:0;background:var(--surf);color:var(--ink);font-family:"Instrument Sa
   </div>
   <div class="flex flex-col gap-2">
    <div class="p-4 rounded-lg bg-clow border border-olv flex flex-col gap-1">
-    <span class="font-label text-label-md text-inkv">Kekayaan bersih</span>
+    <span class="font-label text-label-md text-inkv">Total kekayaan</span>
+    <span id="sb-gross" class="font-mono text-title-md tabnum"></span>
+    <span class="font-label text-label-md text-inkv mt-2">Kekayaan bersih</span>
     <span id="sb-total" class="font-mono text-title-lg tabnum"></span>
     <span id="sb-break" class="font-mono text-mono-sm text-inkv tabnum"></span>
    </div>
@@ -295,7 +297,7 @@ function vRingkasan(){
  </div>
 
  <aside class="col-span-12 lg:col-span-4 flex flex-col gap-6">
-  ${(()=>{const K=worth();return`<section aria-label="Kekayaan bersih" class="${card} flex flex-col gap-3"><header class="flex items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Kekayaan bersih</h2>${ic('account_balance','text-title-lg '+(K.net<0?'text-err':'text-pri'))}</header><p class="font-mono text-mono-lg tabnum ${K.net<0?'text-err':''}">${rp(K.net)}</p>${K.net<0?'<p class="text-body-md text-err">Utang lebih besar dari aset Anda.</p>':''}<div class="flex flex-col text-body-md">${[['Saldo dompet',K.w,''],['Dana di target',K.g,''],['Piutang belum diterima',K.p,''],['Utang belum dibayar',-K.u,'text-err']].map(([l,v,c])=>`<div class="flex justify-between gap-2 py-1"><span class="text-inkv">${l}</span><span class="font-mono tabnum ${c}">${rp(v)}</span></div>`).join('')}</div></section>`})()}
+  ${(()=>{const K=worth();return`<section aria-label="Kekayaan bersih" class="${card} flex flex-col gap-3"><header class="flex items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Kekayaan</h2>${ic('account_balance','text-title-lg '+(K.net<0?'text-err':'text-pri'))}</header><div class="grid grid-cols-2 gap-3"><div><p class="font-label text-label-md text-inkv">Total kekayaan</p><p class="font-mono text-title-lg tabnum">${rp(K.aset)}</p><p class="text-body-md text-inkv">Turun saat bayar utang</p></div><div><p class="font-label text-label-md text-inkv">Kekayaan bersih</p><p class="font-mono text-title-lg tabnum ${K.net<0?'text-err':'text-pri'}">${rp(K.net)}</p><p class="text-body-md text-inkv">Jika semua utang lunas</p></div></div>${K.net<0?'<p class="text-body-md text-err">Utang lebih besar dari aset Anda.</p>':''}<div class="flex flex-col text-body-md">${[['Saldo dompet',K.w,''],['Dana di target',K.g,''],['Piutang belum diterima',K.p,''],['Utang belum dibayar',-K.u,'text-err']].map(([l,v,c])=>`<div class="flex justify-between gap-2 py-1"><span class="text-inkv">${l}</span><span class="font-mono tabnum ${c}">${rp(v)}</span></div>`).join('')}</div></section>`})()}
   <section aria-label="Pos anggaran" class="${card} flex flex-col gap-4">
    <header class="flex items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Pos anggaran ${esc(monthName(mk,{month:'short',year:'numeric'}))}</h2><span class="font-label text-label-md text-inkv">${budg.length} pos aktif</span></header>
    <div class="flex flex-col gap-4">${budg.length?budg.map(c=>{const s=spent(c.id,mk),p=Math.round(s/c.budget*100);return`<div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="font-label text-label-lg">${esc(c.name)}</span><span class="inline-flex px-2 py-0.5 rounded-full font-mono text-mono-sm tabnum ${p>=100?'bg-errc text-onerrc':p>=85?'bg-warnc text-onwarnc':'text-inkv'}">${p}%</span></div>${bar(p)}<p class="font-mono text-mono-sm text-inkv tabnum">${rp(s)} / ${rp(c.budget)}</p></div>`}).join(''):empty('category','Belum ada kategori dengan anggaran.','cat-add','Tambah kategori')}</div>
@@ -327,7 +329,7 @@ function vUtang(){
  <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
   <article class="${card}"><p class="font-label text-label-md text-inkv">Utang belum dibayar</p><p class="font-mono text-mono-lg tabnum text-err">${rp(tot('utang'))}</p><p class="text-body-md text-inkv">Uang yang Anda pinjam</p></article>
   <article class="${card}"><p class="font-label text-label-md text-inkv">Piutang belum diterima</p><p class="font-mono text-mono-lg tabnum text-ok">${rp(tot('piutang'))}</p><p class="text-body-md text-inkv">Uang yang Anda pinjamkan</p></article>
-  <article class="${card} flex flex-col gap-3"><div><p class="font-label text-label-md text-inkv">Kekayaan bersih setelah utang</p><p class="font-mono text-mono-lg tabnum ${worth().net<0?'text-err':''}">${rp(worth().net)}</p></div><button type="button" data-act="debt-add" class="${btnP} w-full">${ic('add')}Catat utang / piutang</button></article>
+  <article class="${card} flex flex-col gap-3"><div><p class="font-label text-label-md text-inkv">Total kekayaan</p><p class="font-mono text-title-lg tabnum">${rp(worth().aset)}</p><p class="font-label text-label-md text-inkv mt-2">Kekayaan bersih (jika utang lunas)</p><p class="font-mono text-title-lg tabnum ${worth().net<0?'text-err':''}">${rp(worth().net)}</p></div><button type="button" data-act="debt-add" class="${btnP} w-full">${ic('add')}Catat utang / piutang</button></article>
  </section>
  <section class="${card} flex flex-col gap-2"><h2 class="font-headline text-title-lg mb-2">Daftar</h2>${D.length?D.map(d=>{const l=left(d),n=daysTo(d.due),p=Math.round(d.paid/d.amt*100),done=l<=0;
   return`<div class="py-4 border-t border-olv first:border-0 flex flex-col md:flex-row md:items-center gap-3 ${done?'opacity-60':''}"><div class="flex-1 flex flex-col gap-1.5"><div class="flex flex-wrap items-center gap-2"><span class="font-title text-title-md">${esc(d.name)}</span><span class="px-2 py-0.5 rounded-full font-label text-label-md ${d.kind==='utang'?'bg-errc text-onerrc':'bg-okc text-onokc'}">${d.kind==='utang'?'Utang':'Piutang'}</span><span class="px-2 py-0.5 rounded-full font-label text-label-md ${done?'bg-okc text-onokc':n<0?'bg-errc text-onerrc':n<=3?'bg-warnc text-onwarnc':'bg-clow text-inkv'}">${done?'Lunas':esc(dueTxt(n))}</span></div>${d.note?`<p class="text-body-md text-inkv">${esc(d.note)}</p>`:''}<div class="max-w-sm">${bar(p,done?'bg-ok':d.kind==='utang'?'bg-err':'bg-ok')}</div><p class="font-mono text-mono-sm text-inkv tabnum">${d.kind==='utang'?'Dibayar':'Diterima'} ${rp(d.paid)} / ${rp(d.amt)} · sisa ${rp(Math.max(0,l))}</p></div>
@@ -339,7 +341,7 @@ function vDompet(){
  return`<div class="grid grid-cols-12 gap-6 items-start">
  <section class="col-span-12 lg:col-span-8 flex flex-col gap-4"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline text-title-lg">Dompet di ${esc(a.name)}</h2><div class="flex flex-wrap gap-2"><button type="button" data-act="w-tr" class="${btnS}">${ic('swap_horiz')}Pindah saldo</button><button type="button" data-act="w-add" class="${btnP}">${ic('add')}Dompet baru</button></div></div>
  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${a.wallets.map(w=>{const b=bal(w),n=txs().filter(t=>t.w===w.id||t.to===w.id).length;return`<article class="${card} flex flex-col gap-3"><header class="flex items-center justify-between gap-2"><div class="flex items-center gap-3"><span class="w-10 h-10 rounded-md bg-clow text-pri flex items-center justify-center">${ic('account_balance_wallet','text-title-lg')}</span><h3 class="font-title text-title-md">${esc(w.name)}</h3></div><button type="button" data-act="w-edit" data-id="${esc(w.id)}" aria-label="Ubah ${esc(w.name)}" class="w-11 h-11 rounded-md hover:bg-clow flex items-center justify-center">${ic('edit')}</button></header><p class="font-mono text-mono-lg tabnum ${b<0?'text-err':''}">${rp(b)}</p><p class="text-body-md text-inkv">Saldo awal ${rp(w.init)} · ${n} transaksi</p></article>`}).join('')}</div>
- <p class="text-body-md text-inkv">Total semua dompet: <b class="font-mono tabnum text-ink">${rp(total())}</b> · Kekayaan bersih (setelah utang): <b class="font-mono tabnum ${worth().net<0?'text-err':'text-ink'}">${rp(worth().net)}</b></p></section>
+ <p class="text-body-md text-inkv">Total semua dompet: <b class="font-mono tabnum text-ink">${rp(total())}</b> · Total kekayaan: <b class="font-mono tabnum text-ink">${rp(worth().aset)}</b> · Kekayaan bersih: <b class="font-mono tabnum ${worth().net<0?'text-err':'text-ink'}">${rp(worth().net)}</b></p></section>
  <aside class="col-span-12 lg:col-span-4 flex flex-col gap-4">
   <section class="${card} flex flex-col gap-3"><h2 class="font-headline text-title-lg">Pengaturan akun</h2><dl class="grid grid-cols-2 gap-y-2 text-body-md"><dt class="text-inkv">Nama</dt><dd class="text-right">${esc(a.name)}</dd><dt class="text-inkv">Batas harian</dt><dd class="text-right font-mono tabnum">${rp(a.limit)}</dd><dt class="text-inkv">Email</dt><dd class="text-right truncate">${esc(a.email||'—')}</dd></dl><button type="button" data-act="acc-edit" class="${btnS}">${ic('tune')}Ubah akun & batas harian</button></section>
   <section class="${card} flex flex-col gap-3"><h2 class="font-headline text-title-lg">Data</h2><p class="text-body-md text-inkv">Salin cadangan data semua akun dalam format JSON.</p><button type="button" data-act="copy-json" class="${btnS}">${ic('content_copy')}Salin cadangan</button><button type="button" data-act="import" class="${btnS}">${ic('upload')}Pulihkan dari cadangan</button></section>
@@ -379,7 +381,7 @@ function vLaporan(){
    <h3 class="font-label text-label-md text-inkv mt-1">Aset</h3>${a.wallets.map(w=>row(w.name,bal(w))).join('')}${row('Dana di target',gs)}${row('Piutang belum diterima',piut)}
    <div class="flex justify-between py-2 border-t border-olv font-title"><span>Total aset</span><span class="font-mono tabnum">${rp(aset)}</span></div>
    <h3 class="font-label text-label-md text-inkv mt-2">Kewajiban</h3>${row('Utang belum dibayar',utg,'text-err')}
-   <div class="mt-3 p-4 rounded-md bg-clow flex justify-between gap-2 items-center"><span class="font-title text-title-md">Kekayaan bersih</span><span class="font-mono text-mono-lg tabnum ${aset-utg<0?'text-err':'text-pri'}">${rp(aset-utg)}</span></div></section>
+   <div class="mt-3 p-4 rounded-md bg-clow flex justify-between gap-2 items-center"><span class="font-title text-title-md">Kekayaan bersih<span class="block font-body text-body-md text-inkv">Total kekayaan dikurangi utang</span></span><span class="font-mono text-mono-lg tabnum ${aset-utg<0?'text-err':'text-pri'}">${rp(aset-utg)}</span></div></section>
  </aside></div></div>`;
 }
 
@@ -412,7 +414,7 @@ function vBulanan(){
   ${kpi('Pemasukan','+'+rp(inc),'text-ok',chg(inc,pinc,true))}
   ${kpi('Pengeluaran','-'+rp(exp),'',chg(exp,pexp,false))}
   ${kpi('Arus kas bersih',(net<0?'':'+')+rp(net),net<0?'text-err':'text-pri',inc?`<span class="${rate<0?'text-err':'text-inkv'}">Menabung ${rate}% dari pemasukan</span>`:'<span class="text-inkv">Belum ada pemasukan</span>')}
-  ${kpi('Kekayaan bersih saat ini',rp(K.net),K.net<0?'text-err':'',`<span class="text-inkv">Aset ${rpS(K.aset)} · Utang ${rpS(K.u)}</span>`)}
+  ${kpi('Kekayaan bersih saat ini',rp(K.net),K.net<0?'text-err':'',`<span class="text-inkv">Total kekayaan ${rpS(K.aset)} · utang ${rpS(K.u)}</span>`)}
  </section>
  <div class="grid grid-cols-12 gap-6 items-start">
  <div class="col-span-12 lg:col-span-8 flex flex-col gap-6">
@@ -437,10 +439,10 @@ function vKekayaan(){
  const pts=months.map(k=>{const[y,m]=k.split('-').map(Number),end=new Date(y,m,1).getTime();
   const w=a.wallets.reduce((s,x)=>s+txs().filter(t=>t.ts<end).reduce((q,t)=>q+eff(t,x.id),x.init),0);
   const sk=keys.find(x=>x>=k),h=k===cm?{g:K.g,p:K.p,u:K.u}:(hist[k]||(sk?hist[sk]:{g:K.g,p:K.p,u:K.u}));
-  return{k,net:w+h.g+h.p-h.u,est:k!==cm&&!hist[k]}});
+  return{k,gross:w+h.g+h.p,net:w+h.g+h.p-h.u,est:k!==cm&&!hist[k]}});
  const first=pts.findIndex(p=>txs().some(t=>mkey(t.ts)<=p.k)),P=pts.slice(Math.max(0,first));
- const prev=P.length>1?P[P.length-2].net:null,d1=prev===null?null:K.net-prev,d6=P.length>6?K.net-P[P.length-7].net:null;
- const mxA=Math.max(1,...P.map(p=>Math.abs(p.net))),neg=P.some(p=>p.net<0);
+ const prev=P.length>1?P[P.length-2].net:null,d1=prev===null?null:K.net-prev,dg1=P.length>1?K.aset-P[P.length-2].gross:null,d6=P.length>6?K.net-P[P.length-7].net:null;
+ const mxA=Math.max(1,...P.map(p=>Math.max(Math.abs(p.net),p.gross))),neg=P.some(p=>p.net<0);
  const chip=(v,l)=>v===null?'':`<span class="${v<0?'text-err':'text-ok'}">${v<0?'▼':'▲'} ${rp(Math.abs(v))}</span> <span class="text-inkv">${l}</span>`;
  const ratio=K.aset?Math.round(K.u/K.aset*100):0;
  const comp=[['Saldo dompet',K.w,'bg-pri'],['Dana di target',K.g,'bg-ter'],['Piutang',K.p,'bg-ok']];
@@ -453,20 +455,21 @@ function vKekayaan(){
  const box=(l,v,c,sub)=>`<article class="${card} flex flex-col gap-1"><p class="font-label text-label-md text-inkv">${l}</p><p class="font-mono text-mono-lg tabnum ${c||''}">${v}</p><p class="text-body-md">${sub||''}</p></article>`;
  return`<div class="flex flex-col gap-6">
  <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-  ${box('Kekayaan bersih',rp(K.net),K.net<0?'text-err':'text-pri',chip(d1,'vs bulan lalu')||'<span class="text-inkv">Mulai tercatat bulan ini</span>')}
-  ${box('Total aset',rp(K.aset),'','<span class="text-inkv">Dompet, target dan piutang</span>')}
-  ${box('Total utang',rp(K.u),K.u?'text-err':'',`<span class="${ratio>50?'text-err':ratio>30?'text-warn':'text-inkv'}">Rasio utang ${ratio}% dari aset</span>`)}
-  ${box('Perubahan 6 bulan',d6===null?'–':(d6<0?'-':'+')+rp(Math.abs(d6)).replace('-',''),d6<0?'text-err':'text-ok','<span class="text-inkv">Dibanding 6 bulan lalu</span>')}
+  ${box('Total kekayaan',rp(K.aset),'',chip(dg1,'vs bulan lalu')||'<span class="text-inkv">Dompet, target dan piutang · turun saat bayar utang</span>')}
+  ${box('Kekayaan bersih',rp(K.net),K.net<0?'text-err':'text-pri',chip(d1,'vs bulan lalu')||'<span class="text-inkv">Total kekayaan dikurangi utang</span>')}
+  ${box('Total utang',rp(K.u),K.u?'text-err':'',`<span class="${ratio>50?'text-err':ratio>30?'text-warn':'text-inkv'}">Rasio utang ${ratio}% dari total kekayaan</span>`)}
+  ${box('Kekayaan bersih, 6 bulan',d6===null?'–':(d6<0?'-':'+')+rp(Math.abs(d6)).replace('-',''),d6<0?'text-err':'text-ok','<span class="text-inkv">Perubahan dibanding 6 bulan lalu</span>')}
  </section>
  <div class="grid grid-cols-12 gap-6 items-start">
- <section class="col-span-12 lg:col-span-8 ${card} flex flex-col gap-4"><div class="flex flex-wrap justify-between gap-2"><h2 class="font-headline text-title-lg">Kekayaan bersih per bulan</h2><span class="text-body-md text-inkv">Posisi akhir bulan</span></div>
-  <div class="h-48 flex gap-2" role="img" aria-label="Grafik kekayaan bersih per bulan">${P.map(p=>{const h=Math.max(2,Math.abs(p.net)/mxA*100);return`<div class="flex-1 h-full flex flex-col" title="${esc(monthName(p.k))}: ${rp(p.net)}${p.est?' (perkiraan)':''}"><div class="${neg?'h-1/2':'h-full'} flex items-end">${p.net>=0?`<div class="w-full rounded-t-sm ${p.k===cm?'bg-pri':'bg-pri opacity-60'}" style="height:${h}%"></div>`:''}</div>${neg?`<div class="h-1/2 border-t border-olv">${p.net<0?`<div class="w-full rounded-b-sm bg-err" style="height:${h}%"></div>`:''}</div>`:''}</div>`}).join('')}</div>
+ <section class="col-span-12 lg:col-span-8 ${card} flex flex-col gap-4"><div class="flex flex-wrap justify-between gap-2"><h2 class="font-headline text-title-lg">Kekayaan per bulan</h2><span class="flex flex-wrap gap-3 text-body-md text-inkv"><span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-pri opacity-40"></span>Total kekayaan</span><span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-pri"></span>Kekayaan bersih</span></span></div>
+  <div class="h-48 flex gap-2" role="img" aria-label="Grafik kekayaan bersih per bulan">${P.map(p=>{const h=Math.max(2,Math.abs(p.net)/mxA*100),hg=Math.max(2,p.gross/mxA*100);return`<div class="flex-1 h-full flex flex-col" title="${esc(monthName(p.k))}: total ${rp(p.gross)}, bersih ${rp(p.net)}${p.est?' (perkiraan)':''}"><div class="${neg?'h-1/2':'h-full'} flex items-end gap-0.5"><div class="w-1/2 rounded-t-sm bg-pri opacity-40" style="height:${p.gross>0?hg:0}%"></div><div class="w-1/2 rounded-t-sm bg-pri" style="height:${p.net>=0?h:0}%"></div></div>${neg?`<div class="h-1/2 border-t border-olv flex gap-0.5"><div class="w-1/2"></div><div class="w-1/2 rounded-b-sm bg-err" style="height:${p.net<0?h:0}%"></div></div>`:''}</div>`}).join('')}</div>
   <div class="flex gap-2">${P.map(p=>`<div class="flex-1 text-center"><p class="font-label text-label-md ${p.k===cm?'text-pri':'text-inkv'}">${esc(monthName(p.k,{month:'short'}))}</p><p class="font-mono text-[11px] tabnum ${p.net<0?'text-err':'text-inkv'}">${rpS(p.net).replace('Rp ','')}</p></div>`).join('')}</div>
   <p class="text-body-md text-inkv">Saldo dompet tiap bulan dihitung dari transaksi. Nilai target, piutang dan utang tercatat otomatis setiap ada perubahan; bulan sebelum pencatatan dimulai memakai nilai terdekat (perkiraan).</p></section>
  <section class="col-span-12 lg:col-span-4 ${card} flex flex-col gap-3"><h2 class="font-headline text-title-lg">Komposisi</h2>
   <div class="flex h-3 rounded-full overflow-hidden bg-chigh">${comp.map(([l,v,c])=>K.aset&&v>0?`<div class="${c}" style="width:${v/K.aset*100}%" title="${l}"></div>`:'').join('')}</div>
   ${comp.map(([l,v,c])=>`<div class="flex justify-between gap-2 text-body-md"><span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-sm ${c}"></span>${l}</span><span class="font-mono tabnum">${rp(v)} <span class="text-inkv">${K.aset?Math.round(v/K.aset*100):0}%</span></span></div>`).join('')}
   <div class="flex justify-between gap-2 text-body-md border-t border-olv pt-2"><span class="inline-flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-err"></span>Utang</span><span class="font-mono tabnum text-err">-${rp(K.u)}</span></div>
+  <div class="flex justify-between gap-2 text-body-md"><span>Total kekayaan</span><span class="font-mono tabnum">${rp(K.aset)}</span></div>
   <div class="flex justify-between gap-2 font-title"><span>Kekayaan bersih</span><span class="font-mono tabnum ${K.net<0?'text-err':''}">${rp(K.net)}</span></div>
   <div class="flex flex-col gap-1 mt-1"><span class="text-body-md text-inkv">Rasio utang terhadap aset</span>${bar(ratio,ratio>50?'bg-err':ratio>30?'bg-warn':'bg-ok')}<span class="text-body-md">${ratio}% · ${ratio>50?'tinggi, prioritaskan pelunasan':ratio>30?'perlu diawasi':'sehat'}</span></div></section>
  </div>
@@ -501,7 +504,7 @@ function render(){
  $('#sb-nav').innerHTML=VIEWS.map(x=>navA(x)).join('');$('#m-nav').innerHTML=VIEWS.map(x=>navA(x,1)).join('');
  $('#sb-acc').textContent=a.name;$('#h-acc').textContent='Akun: '+a.name.split(' ')[0];
  $('#sb-wallets').innerHTML=a.wallets.map(w=>`<div class="px-3 py-2 rounded-md flex items-center justify-between gap-2 ${flt===w.id?'bg-clow':''}"><span class="text-body-md truncate">${esc(w.name)}</span><span class="font-mono text-mono-sm text-inkv tabnum">${rpS(bal(w))}</span></div>`).join('');
- const K=worth();$('#sb-total').textContent=rp(K.net);$('#sb-total').classList.toggle('text-err',K.net<0);$('#sb-break').textContent='Dompet '+rpS(K.w)+(K.u?' · Utang -'+rpS(K.u):'');$('#m-total').textContent=rpS(K.net);$('#m-total').classList.toggle('text-err',K.net<0);
+ const K=worth();$('#sb-total').textContent=rp(K.net);$('#sb-total').classList.toggle('text-err',K.net<0);$('#sb-gross').textContent=rp(K.aset);$('#sb-break').textContent=K.u?'Setelah dikurangi utang '+rpS(K.u):'Tanpa utang';$('#m-total').textContent=rpS(K.net);$('#m-total').classList.toggle('text-err',K.net<0);
  $('#h-title').textContent=V[3];
  const today=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'});
  $('#h-sub').textContent=today+' — '+{ringkasan:'Pantau arus kas keluar masuk hari ini',bulanan:'Ringkasan dan tren keuangan per bulan',kekayaan:'Ukur kekayaan bersih, piutang dan kemajuan target',target:'Tabungan untuk tujuan Anda',utang:'Catat pinjaman dan tagihan pribadi',dompet:'Saldo, dompet dan batas harian',laporan:'Arus kas bulanan dan posisi keuangan',kategori:'Kelompokkan transaksi dan atur anggaran'}[v];
